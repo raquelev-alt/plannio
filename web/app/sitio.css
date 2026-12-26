@@ -53,8 +53,10 @@
 
 /* ---- Recorrido por el mes ---- */
 .story { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 88px; } .story > ol { list-style: none; margin: 0; padding: 0; }
-.story > ol > li { min-height: 66vh; display: grid; align-content: center; opacity: .35; transition: opacity .4s; } .story > ol > li.on { opacity: 1; } .story > ol > li:first-child { min-height: 60vh; } .story > ol > li:last-child { min-height: 60vh; }
+.story > ol > li { min-height: 66vh; display: grid; align-content: center; } .story > ol > li :is(h3, p, li) { transition: color .4s; } .story > ol > li .ic { transition: opacity .4s; } .story > ol > li:first-child { min-height: 60vh; } .story > ol > li:last-child { min-height: 60vh; }
 .story h3 { font-size: 30px; line-height: 1.15; letter-spacing: -.03em; font-weight: 700; } .story li > p { font-size: 17px; line-height: 1.6; color: var(--fg-2); margin: 14px 0 18px; } .story li ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15.5px; } .story li li { display: flex; gap: 9px; align-items: center; } .story li li .ic { color: var(--good); }
+/* El paso que no se está mirando baja de tono sin perder contraste (4.5:1). */
+@media (min-width: 861px) { .story > ol > li:not(.on) :is(h3, p, li) { color: var(--fg-3); } .story > ol > li:not(.on) .ic { opacity: .4; } }
 .scene-pin { position: sticky; top: 104px; height: min(620px, calc(100vh - 140px)); } .scene { height: 100%; border-radius: 28px; padding: 36px; display: grid; align-items: center; background: #E9EDFF; animation: scene .5s both cubic-bezier(.2, .8, .2, 1); overflow: hidden; } .scene.in { display: none; }
 .scene.s-make { background: #FFE7EE; } .scene.s-ok { background: #DDF6F2; } .scene.s-see { background: #1E2F9C; }
 @keyframes scene { from { opacity: 0; transform: translateY(18px); } } @keyframes pop { from { opacity: 0; transform: scale(.6); } } @keyframes rise { from { opacity: 0; transform: translateY(26px); } } @keyframes grow { from { transform: scaleY(0); } }
@@ -91,7 +93,7 @@
   .lh { grid-template-columns: minmax(0, 1fr); padding: 48px 0 84px 24px; gap: 40px; } .lh-txt { padding-right: 24px; } .show { height: 560px; } .show-ph { left: 0; } .story { gap: 40px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); } .scene { padding: 22px; } .sn-ok { grid-template-columns: 210px 1fr; gap: 20px; } .pub .mod-wrap { grid-template-columns: minmax(0, 1fr); } .pub .mod-list { flex-direction: row; overflow-x: auto; padding: 4px; } .pub .mod-list button { flex: 0 0 250px; } .local { grid-template-columns: minmax(0, 1fr); gap: 28px; } .starts { gap: 28px; }
 }
 @media (max-width: 860px) {
-  .pub .pub-sec { padding: 72px 20px; } .story { display: block; } .scene-pin { display: none; } .story > ol { display: grid; gap: 64px; } .story > ol > li, .story > ol > li:first-child, .story > ol > li:last-child { min-height: 0; opacity: 1; } .scene.in { display: grid; height: auto; margin-top: 26px; border-radius: 22px; padding: 18px; } li:nth-child(2) > .scene { background: #FFE7EE; } li:nth-child(3) > .scene { background: #DDF6F2; } li:nth-child(4) > .scene { background: #1E2F9C; }
+  .pub .pub-sec { padding: 72px 20px; } .story { display: block; } .scene-pin { display: none; } .story > ol { display: grid; gap: 64px; } .story > ol > li, .story > ol > li:first-child, .story > ol > li:last-child { min-height: 0; } .scene.in { display: grid; height: auto; margin-top: 26px; border-radius: 22px; padding: 18px; } li:nth-child(2) > .scene { background: #FFE7EE; } li:nth-child(3) > .scene { background: #DDF6F2; } li:nth-child(4) > .scene { background: #1E2F9C; }
   .starts, .pub .pp-cards { grid-template-columns: minmax(0, 1fr); } .pub .pub-nav { padding: 12px 16px; } .nets { margin: 0 20px; } .nets ul { gap: 14px 24px; }
 }
 @media (max-width: 560px) {

@@ -9,11 +9,18 @@ import { dateTime } from "@/lib/format";
 
 type Sess = { id: string; ip: string | null; user_agent: string | null; last_activity: string; current: boolean };
 
+/** «Chrome en Windows» en lugar de la cadena técnica del navegador. */
+const device = (ua: string | null) => {
+  const pick = (list: [RegExp, string][], other: string) => list.find(([re]) => re.test(ua ?? ""))?.[1] ?? other;
+  return `${pick([[/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome\//, "Chrome"], [/Safari\//, "Safari"]], "Navegador desconocido")} en ${pick([[/iPhone|iPad/, "iPhone o iPad"], [/Android/, "Android"], [/Windows/, "Windows"], [/Mac OS/, "Mac"], [/Linux/, "Linux"]], "otro equipo")}`;
+};
+
 /** NOT-04, ACC-02 y ACC-06 · Mi perfil: datos, contraseña, verificación en dos pasos y sesiones abiertas. */
 export function Profile() {
   const { me, reload } = useSession();
   const { run, busy } = useAction();
   const sessions = useApi<{ data: Sess[] }>("/sessions");
+  const [all, setAll] = useState(false);
   const [name, setName] = useState(me.user.name);
   const [phone, setPhone] = useState(me.user.phone ?? "");
   const [pw, setPw] = useState({ current: "", next: "" });
@@ -66,7 +73,7 @@ export function Profile() {
           ) : <><p className="muted">Protege tu cuenta con un código adicional al ingresar.</p><button className="btn" onClick={() => api<{ secret: string; otpauth_url: string }>("/mfa/setup", { method: "POST" }).then(setSetup).catch(() => setMfaError("No pudimos iniciar la activación."))}>Activar verificación en dos pasos</button></>}
         </section>
         <section className="panel"><div className="panel-h"><h2 className="grow">Sesiones abiertas</h2><button className="btn small" onClick={() => run(() => api("/sessions", { method: "DELETE" }).then(sessions.reload), "Cerramos tus otras sesiones")}>Cerrar las demás</button></div>
-          <Load q={sessions}>{(d) => <div>{d.data.map((s) => <div className="alert" key={s.id}><div className="grow"><p><b>{s.current ? "Esta sesión" : "Otra sesión"}</b> · {s.ip ?? "IP desconocida"}</p><small>{(s.user_agent ?? "").slice(0, 70)} · {dateTime(s.last_activity)}</small></div>{!s.current && <button className="btn small ghost" onClick={() => run(() => api("/sessions/" + s.id, { method: "DELETE" }).then(sessions.reload), "Sesión cerrada")}>Cerrar</button>}</div>)}</div>}</Load>
+          <Load q={sessions}>{(d) => <div>{(all ? d.data : d.data.slice(0, 5)).map((s) => <div className="alert" key={s.id}><div className="grow"><p><b>{s.current ? "Esta sesión" : "Otra sesión"}</b>, {s.ip ?? "IP desconocida"}</p><small>{device(s.user_agent)}<br />{dateTime(s.last_activity)}</small></div>{!s.current && <button className="btn small ghost" onClick={() => run(() => api("/sessions/" + s.id, { method: "DELETE" }).then(sessions.reload), "Sesión cerrada")}>Cerrar</button>}</div>)}{!all && d.data.length > 5 && <button className="btn small ghost" onClick={() => setAll(true)}>Ver las {d.data.length} sesiones</button>}</div>}</Load>
         </section>
       </div>
     </>

@@ -32,7 +32,7 @@ export const time = (v: string, tz = TZ) => new Intl.DateTimeFormat("es-PE", { h
 /** Día (AAAA-MM-DD) de una fecha en la zona indicada. */
 export const dayKey = (v: string | Date, tz = TZ) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(v));
 
-export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+export const initials = (name: string) => name.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+/u, "")).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
 export const STATUS: Record<string, [string, string]> = {
   draft: ["Borrador", "neutral"], pending_approval: ["En aprobación", "warn"], changes_requested: ["Cambios pedidos", "warn"], scheduled: ["Programado", "good"],

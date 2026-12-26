@@ -8,14 +8,14 @@ import { ApiError, api } from "./api";
  * Mientras llegan, sigue mostrando lo anterior; `mutate` aplica un cambio propio de inmediato.
  */
 export function useLive<T>(path: string | null, everyMs = 30_000) {
-  const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean }>({ loading: true });
+  const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean; from?: string }>({ loading: true });
   const seq = useRef(0);
   const reload = useCallback(async () => {
     if (path === null) return;
     const mine = ++seq.current;
     try {
       const data = await api<T>(path);
-      if (mine === seq.current) setState({ data, loading: false });
+      if (mine === seq.current) setState({ data, loading: false, from: path });
     } catch (e) {
       const error = e instanceof ApiError ? e : new ApiError(0, "Ocurrió un error.");
       // Un fallo pasajero de la actualización automática no borra lo que ya se ve.

@@ -157,7 +157,7 @@ export function Editor({ start, brands, past }: { start: Draft; brands: Brand[];
       <form className="ed editor" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
         <header className="ed-top">
           <h1>{start.id ? "Editar publicación" : "Nueva publicación"}</h1>
-          <label className="ed-brand"><span className="bdot" style={{ background: brand.color ?? "#3B5BFD" }} /><span className="sr-only">Marca</span><select id="ed-brand" value={d.brand} disabled={!!start.id} title={start.id ? "La marca no se cambia al editar. Usa «A otras marcas» en el calendario para copiarla." : undefined} onChange={(e) => up({ brand: e.target.value, accounts: [], media: [], campaign: "" })}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+          <label className="ed-brand"><span className="bdot" style={{ background: brand.color ?? "#3B5BFD" }} /><select id="ed-brand" aria-label="Marca" value={d.brand} disabled={!!start.id} title={start.id ? "La marca no se cambia al editar. Usa «A otras marcas» en el calendario para copiarla." : undefined} onChange={(e) => up({ brand: e.target.value, accounts: [], media: [], campaign: "" })}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
           {d.status && <Pill status={d.status} />}{demo && <DemoFlag>DEMO · no publica en redes reales</DemoFlag>}
           <span className="grow" />
           <div className="ed-do">{saveDraft}{step < 4 && primary}</div>
