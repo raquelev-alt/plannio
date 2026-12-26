@@ -8,8 +8,10 @@ Se rediseñó el calendario según el prototipo v16 y se corrigieron los errores
 |---|---|---|
 | Pest sobre PostgreSQL 17 y PHP 8.4 | 157 pasan | `04-composer-test.txt` |
 | Lógica del kit | 39 pasan | `05-pruebas-kit.txt` |
-| Playwright con axe-core, 1440, 768 y 390 px | 61 pasan | `09-npm-test-e2e.txt` |
+| Playwright con axe-core, 1440, 768 y 390 px | 63 pasan | `09-npm-test-e2e.txt` |
 | Pint, PHPStan, ESLint, TypeScript y compilación | Sin errores | `02`, `03`, `06`, `07` y `08` |
+
+El mismo día se hizo una segunda revisión, solo de diseño visual. **La apariencia está pendiente de aprobación.** Las pruebas de `api/` no se repitieron en esa revisión porque no cambió código de la API.
 
 Las pruebas SQL (`01`) no se repitieron: el esquema no cambió. **Sigue en DEMO**: publicación, resultados, mejor horario e IA. **Queda fuera**: Canva (faltan credenciales), revisores externos y recordatorio automático de aprobación.
 

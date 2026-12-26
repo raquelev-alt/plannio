@@ -25,6 +25,7 @@
 
 - **Plus Jakarta Sans** para todo el texto (400, 500, 600, 700).
 - **JetBrains Mono** para cifras, códigos, fechas cortas y etiquetas pequeñas en mayúsculas.
+- Excepción: en el calendario, su panel y el editor las horas y cifras usan Plus Jakarta Sans con números de ancho fijo (`web/app/calendario.css`).
 - Títulos con letra un poco más junta (−0.02 em). Tamaños de referencia: título de página 30 px, título de sección 20 px, texto 14–16 px, etiquetas 11–12 px.
 
 ## Medidas

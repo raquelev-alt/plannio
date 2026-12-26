@@ -10,6 +10,14 @@
 - API: `/calendar/dates`, `/campaigns`, `/brands/{id}/best-times`, `/content/adapt`, `/content/{id}/remind`, `/content/import/*`. Sin cambios de esquema.
 - `DemoCalendarSeeder`: datos de ejemplo del calendario. Solo agrega.
 
+### Rediseñado (segunda revisión visual, pendiente de aprobación)
+- Calendario: un solo tablero con navegación, filtros, resumen por estado con cifras y cuadrícula. Tarjetas con hora, estado, título en dos líneas, marca, redes y diseño; en la semana manda el diseño y en el día la tarjeta ocupa todo el ancho.
+- Celular: el mes completo cabe en pantalla y debajo aparece la agenda del día elegido. La semana es una lista por día.
+- Menú lateral: pie de usuario fijo, un icono distinto por sección y la marca «Pronto» en los módulos sin construir.
+- Panel lateral, editor y fechas comerciales con la misma jerarquía. «Aprobar» pasó a las acciones rápidas del panel.
+- El botón «Nueva publicación» del encabezado del calendario se retiró porque repetía el de la barra superior.
+- Los estilos del calendario viven en `web/app/calendario.css`.
+
 ### Corregido
 - Una publicación podía quedar en «Publicando» para siempre o no salir después de editarla; se publicaba sin guardar el resultado; se publicaba de agencias suspendidas o marcas archivadas.
 - Editar una publicación aprobada conservaba la aprobación anterior. Ahora la anula.
