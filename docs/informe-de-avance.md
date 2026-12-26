@@ -6,22 +6,28 @@ Se rediseñó el calendario según el prototipo v16 y se corrigieron los errores
 
 | Prueba | Resultado | Archivo |
 |---|---|---|
-| Pest sobre PostgreSQL 17 y PHP 8.4 | 157 pasan | `04-composer-test.txt` |
+| Pest sobre PostgreSQL 17 y PHP 8.4 | 167 pasan (1,302 comprobaciones) | `04-composer-test.txt` |
 | Lógica del kit | 39 pasan | `05-pruebas-kit.txt` |
-| Playwright con axe-core, 1440, 768 y 390 px | 63 pasan | `09-npm-test-e2e.txt` |
+| Playwright con axe-core, 1440, 768 y 390 px | 79 pasan | `09-npm-test-e2e.txt` |
 | Pint, PHPStan, ESLint, TypeScript y compilación | Sin errores | `02`, `03`, `06`, `07` y `08` |
 
-El mismo día se hizo una segunda revisión, solo de diseño visual. **La apariencia está pendiente de aprobación.** Las pruebas de `api/` no se repitieron en esa revisión porque no cambió código de la API.
+El mismo día se hizo una segunda revisión, solo de diseño visual. Los resultados de la tabla son de la última corrida del día, con todos los cambios incluidos.
 
 Las pruebas SQL (`01`) no se repitieron: el esquema no cambió. **Sigue en DEMO**: publicación, resultados, mejor horario e IA. **Queda fuera**: Canva (faltan credenciales), revisores externos y recordatorio automático de aprobación.
 
 Las secciones 1 y 3 a 6 describen la entrega del 15 de diciembre. La tabla de la sección 2 está actualizada.
 
+### Después: la misma dirección visual en toda la plataforma
+
+El usuario vio el calendario, dijo que le agrada y pidió llevar ese diseño a toda la plataforma. Se rediseñaron la página pública, el editor de publicaciones y las pantallas de la agencia, el portal y la consola, y se construyeron la bandeja, los reportes en pantalla y las campañas. El estado por módulo está en `docs/estado-modulos.md` y las capturas en `docs/capturas/plataforma/`. **Esta apariencia está pendiente de su revisión.**
+
+Sigue en DEMO: métricas, conversaciones, publicación, IA y pagos.
+
 ## 1. Resumen
 
 Se construyó desde cero el monorepositorio (`api/` Laravel 12 y `web/` Next.js) sobre el kit recibido, que solo traía el esquema, el prototipo, el backlog y la lógica base. Funcionan y están probados los cortes que piden los criterios de evaluación: sitio público, acceso, doce roles, aislamiento entre agencias, marcas, publicaciones, aprobaciones, portal del cliente y consola.
 
-**No es el producto completo.** Quedan sin hacer módulos enteros (reportes y su diseñador, bandeja, anuncios, competidores, hashtags, SmartLinks, secuencias, boletines) y **ninguna red social está conectada con su API real**: todo lo que toca redes o IA corre con datos de prueba y se marca DEMO.
+**No es el producto completo.** Quedan sin hacer módulos enteros (diseñador y envío de reportes, anuncios, competidores, hashtags, SmartLinks, secuencias, boletines) y **ninguna red social está conectada con su API real**: todo lo que toca redes o IA corre con datos de prueba y se marca DEMO.
 
 ## 2. Avance medido
 
@@ -31,9 +37,9 @@ Sobre las 166 historias del backlog (`docs/matriz-trazabilidad.csv`):
 |---|---:|---:|
 | Probado (criterios cubiertos por pruebas automáticas) | 30 | 18.1 % |
 | Implementado (funciona; algún criterio sin prueba o con una diferencia) | 28 | 16.9 % |
-| En desarrollo (parcial) | 46 | 27.7 % |
-| Bloqueado por empresa o proveedor | 30 | 18.1 % |
-| Pendiente | 32 | 19.3 % |
+| En desarrollo (parcial) | 51 | 30.7 % |
+| Bloqueado por empresa o proveedor | 28 | 16.9 % |
+| Pendiente | 29 | 17.5 % |
 
 Criterios de aceptación en historias «Probado»: **40 de 221 (18.1 %)**. Es el único porcentaje respaldado por evidencia. No se declara un porcentaje global de avance.
 
@@ -81,7 +87,7 @@ Qué cubren: las tres pruebas SQL del esquema; matriz de permisos de los seis ro
 | 2 | Seis perfiles de agencia y seis de plataforma con permisos distintos, probados desde la API | Cumple | `RolesAgenciaTest`, `ConsolaTest` |
 | 3 | Cuentas demo entran y sus contraseñas están solo como huella | Cumple | `AccesoTest` (12 cuentas) |
 | 4 | Una agencia no consulta datos de otra; pruebas RLS y de marca | Cumple | `AislamientoTest`, pruebas SQL |
-| 5 | Marcas, usuarios, asignaciones, publicaciones, calendario, tareas, biblioteca y aprobaciones | Cumple en parte | Clientes y edición de marca: solo API. **Reportes: sin implementar.** |
+| 5 | Marcas, usuarios, asignaciones, publicaciones, calendario, tareas, biblioteca y aprobaciones | Cumple en parte | **Reportes: solo en pantalla e impresión; falta el envío.** |
 | 6 | El cliente solo ve sus marcas y aprueba solo si es aprobador | Cumple | `RolesAgenciaTest`, E2E del portal |
 | 7 | La consola administra lo permitido sin datos privados de agencias | Cumple en parte | 14 pantallas hechas; 8 pendientes (blog, SEO, chatbot, ventana de salida, secuencias, plantillas, boletines, mensajería) |
 | 8 | Modo de prueba señalado y aislado | Cumple | Etiqueta DEMO; producción no arranca con él |
@@ -107,7 +113,7 @@ Cada uno con el trámite que lo destraba (`docs/matriz-tramites.csv`):
 
 1. Instalar en un equipo con Docker y Packagist, y repetir las pruebas con PHP 8.4 y PostgreSQL 17.
 2. Resolver DA-13 (¿el diseñador publica?) y DA-15 (textos comerciales): son rápidas y cambian lo que ve un evaluador.
-3. Reportes (REP-01 a REP-15): es el mayor módulo pendiente sin bloqueo externo.
+3. Reportes (REP-02 a REP-15: diseñador, programación y envío): es el mayor módulo pendiente sin bloqueo externo.
 4. Sincronización de métricas (MET-01) y motor de alertas (MET-06), con el conector de prueba.
 5. Pantallas pendientes de la consola y editor de páginas.
 6. En paralelo, los trámites de acceso con cada plataforma: son el camino crítico para dejar el modo DEMO.

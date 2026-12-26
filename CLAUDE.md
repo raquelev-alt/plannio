@@ -35,6 +35,8 @@ Plannio es un SaaS para agencias de marketing (similar a Metricool): gestiona re
 ## Interfaz
 - Todo en español de Perú. Formatos es-PE: `12,345.6`, `S/ 1,250.00`, `12 nov 2026`, horas en la zona de la marca (por defecto `America/Lima`); en la base, UTC.
 - La única referencia visual es el prototipo v16. Los estilos están en `docs/estilos.md`: acción `#3B5BFD`, texto `#0F172A`, secundarios `#475569` y `#64748B`, lienzo `#F8F9FA`, bordes `#E2E8F0`; Plus Jakarta Sans y JetBrains Mono para cifras; esquinas de 10 px; solo modo claro. No uses otros archivos de diseño.
+- Hojas de estilo, en orden: `prototipo.css` (v16, no se edita) → `calendario.css` → `modulos.css` → `sitio.css` (público). Antes de crear una clase o animación, busca su nombre en las cuatro: comparten espacio.
+- Piezas comunes: `components/kit.tsx` (periodo, indicadores, paneles, pestañas), `components/charts.tsx` (gráficos con teclado y tabla) y `components/report.tsx`.
 - `#94A3B8` nunca para texto (contraste insuficiente).
 - Cada pantalla tiene estados de carga (esqueleto), vacío (ilustración + acción) y error (mensaje + «Reintentar»).
 - Acciones destructivas o reversibles muestran un aviso con «Deshacer».

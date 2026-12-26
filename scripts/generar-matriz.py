@@ -12,7 +12,8 @@ import csv, re, collections, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P, I, D, B, N = "Probado", "Implementado", "En desarrollo", "Bloqueado por empresa/API", "Pendiente"
 AC, RO, AI, PU, CO, SI = "AccesoTest", "RolesAgenciaTest", "AislamientoTest", "PublicacionesTest", "ConsolaTest", "SitioPublicoTest"
-E1, E2, E3 = "e2e/sitio-publico", "e2e/aplicacion", "e2e/calendario"
+E1, E2, E3, E4 = "e2e/sitio-publico", "e2e/aplicacion", "e2e/calendario", "e2e/modulos"
+MO = "ModulosTest"
 CR, CA = "CalendarioReglasTest", "CalendarioApiTest"
 # clave: (estado, API o servicio, pruebas, nota)
 S = {
@@ -39,16 +40,16 @@ S = {
  "USR-03": (D, "GET /api/team/roles", RO, "Matriz de roles y permisos visible. Faltan los roles propios."),
  "USR-04": (I, "Policies AgencyPolicy y ContentPolicy; App\\Support\\Access", f"{RO}; {AI}; {E2}", "CONFLICTO: la historia pide 403 al diseñador que publica, pero el esquema le da «content.schedule». Manda el esquema: recibe 403 solo en marcas no asignadas. Ver decisión DA-13."),
  "MAR-01": (D, "GET /api/brands", f"{RO}; {E2}", "Tarjetas con estado y conteos. Falta el estado «Atención» por alerta crítica y la tendencia."),
- "MAR-02": (D, "POST/PUT /api/brands; archive; restore", f"{RO}; {AI}", "Crear y archivar con «Deshacer». La edición existe en la API (con lock_version) pero aún no en la pantalla."),
- "MAR-03": (D, "GET/POST/PUT/DELETE /api/clients", RO, "Solo API. Falta la pantalla."),
+ "MAR-02": (D, "POST/PUT /api/brands; archive; restore", f"{RO}; {AI}", "Crear y archivar con «Deshacer». Editar desde la pantalla, con aviso si otra persona la cambió antes. Vista de archivadas."),
+ "MAR-03": (D, "GET/POST/PUT/DELETE /api/clients", RO, "Pestaña «Clientes» en Marcas: crear, editar y eliminar."),
  "MAR-04": (D, "POST /api/brands/{id}/hashtag-sets", E3, "Se crean y se usan desde el editor. Falta editarlos y borrarlos en pantalla."),
  "CON-01": (I, "GET /api/brands/{id}/connections; start; POST /api/connections/complete", PU, "Probado con el conector de prueba (DEMO). Con redes reales depende de CON-04."),
  "CON-02": (D, "POST /api/brands/{id}/connection-requests", RO, "Se crea y envía el enlace. Falta la pantalla pública /conectar/{token} que abre el cliente."),
  "CON-03": (I, "GET /api/connections/expiring; CheckTokenExpiryJob (kit)", RO, ""),
  "CON-04": (B, "App\\Integrations\\Platforms\\* (kit)", "", "Las llamadas reales a Meta, Google, TikTok, LinkedIn y Canva requieren credenciales corporativas y trámites aprobados (TRA-META, TRA-GOO, TRA-TTK, TRA-LIN, TRA-CAN)."),
  "MET-01": (N, "", "", "No existe el job de sincronización cada 4 horas. Las métricas visibles son las de datos_prueba.sql."),
- "MET-02": (D, "GET /api/summary", f"{RO}; {E2}", "Pendientes del día e indicadores. Falta el selector de periodo y el filtro del calendario."),
- "MET-03": (D, "GET /api/brands/{id}/metrics", RO, "Indicadores, serie diaria y desglose por red. Falta el filtro por red y las mejores publicaciones."),
+ "MET-02": (D, "GET /api/summary", f"{RO}; {E2}", "Pendientes del día e indicadores. Periodo de 7, 14, 30 o 90 días con comparación. Falta el filtro del calendario."),
+ "MET-03": (D, "GET /api/brands/{id}/metrics", RO, "Indicadores, serie diaria y desglose por red. Incluye las publicaciones con mejor resultado. Falta el filtro por red."),
  "MET-04": (D, "GET /api/brands/{id}/best-times", CA, "El editor propone el mejor horario con datos DEMO. Falta el mapa de calor en la pantalla de la marca."), "MET-05": (D, "GET /api/glossary", "", "Glosario completo. Falta el «?» en cada indicador."), "MET-06": (N, "", "", "Las reglas se pueden activar o apagar, pero no hay motor que genere alertas."),
  "PUB-01": (P, "POST/PUT /api/content", f"{PU}; {CR}; {CA}; {E3}", "Contador en rojo y bloqueo por red; envío a aprobación con aviso al cliente. Canva queda pendiente de credenciales (MED-04)."),
  "PUB-02": (P, "", E3, "Móvil y escritorio por red, con el corte «… más» de cada una y el botón de Google Business. Son representaciones de Plannio, no la vista oficial de cada red."),
@@ -60,15 +61,18 @@ S = {
  "APR-01": (I, "POST /api/content/{id}/request-approval|approve; GET /api/approvals", f"{RO}; {PU}; {E2}", "El contador del menú se actualiza al recargar, no al instante."),
  "APR-02": (P, "POST /api/content/{id}/request-changes|comments", f"{PU}; {E2}", ""),
  "APR-03": (D, "POST /api/content/{id}/remind", CA, "Recordatorio manual hecho y probado. Faltan el recordatorio automático de 24 h y el aviso cuando llega la hora sin aprobación."),
- "MED-01": (D, "POST /api/media", PU, "Sube imágenes y video con validación del contenido real. Falta la duración del video y la subida por arrastre."),
- "MED-02": (D, "GET /api/media", "", "Filtro por marca. Faltan los filtros por tipo y la búsqueda en pantalla."),
- "MED-03": (D, "DELETE /api/media/{id}; restore; GET file", PU, "Eliminar con «Deshacer» y bloqueo si está en uso. Falta el detalle y la descarga."),
+ "MED-01": (D, "POST /api/media", PU, "Sube imágenes y video con validación del contenido real. Subida por arrastre y de varios archivos. Falta la duración del video."),
+ "MED-02": (D, "GET /api/media", "", "Filtro por marca y tipo, y búsqueda por nombre."),
+ "MED-03": (D, "DELETE /api/media/{id}; restore; GET file", PU, "Detalle con sus usos, descarga, «Crear publicación» y eliminar con «Deshacer»; no se elimina si está en uso."),
  "MED-04": (B, "CanvaConnector (kit)", "", "Requiere la integración de Canva aprobada (TRA-CAN)."),
- "INB-01": (B, "", "", "Requiere permisos adicionales de Meta y Google (decisión abierta)."), "INB-02": (B, "", "", "Depende de INB-01."), "INB-03": (B, "", "", "Depende de INB-01."), "INB-04": (B, "", "", "Depende de INB-01."),
+ "INB-01": (B, "", "", "Las conversaciones que se ven son DEMO. La sincronización real requiere permisos adicionales de Meta y Google (decisión abierta)."),
+ "INB-02": (D, "GET /api/inbox; GET /api/inbox/{id}", f"{MO}; {E4}", "Lista por marca, estado, tipo y texto, solo de las marcas asignadas. Con conversaciones DEMO hasta que exista INB-01."),
+ "INB-03": (D, "PUT /api/inbox/{id}; POST /api/inbox/{id}/reply", f"{MO}; {E4}", "Responder, asignar, cerrar y reabrir. La respuesta se guarda en Plannio y la pantalla avisa que no se envía a la red."),
+ "INB-04": (B, "", "", "Requiere IA real (decisión abierta)."),
  "REP-03": (P, "POST/GET /api/brands/{id}/analyses; AnalysisService (kit)", PU, "Con IA de prueba (DEMO). La IA real es una decisión abierta."),
  "ADS-01": (B, "", "", "Requiere acceso aprobado a Meta Ads y Google Ads."), "ADS-02": (B, "", "", "Etapa 2."), "ADS-03": (B, "", "", "Etapa 2."),
- "POR-01": (D, "GET /api/summary; GET /api/content", f"{RO}; {E2}", "El cliente solo ve sus marcas (probado). Falta el selector de marca."),
- "POR-02": (N, "", "", "Depende de los reportes (REP)."),
+ "POR-01": (D, "GET /api/summary; GET /api/content", f"{RO}; {E2}", "El cliente solo ve sus marcas (probado), con lo que espera su respuesta y sus próximas publicaciones. Falta el selector de marca."),
+ "POR-02": (D, "GET /api/reports/overview", f"{MO}; {E4}", "Resultados del periodo en pantalla y para imprimir. Faltan los reportes enviados por la agencia (REP)."),
  "POR-03": (P, "", E2, "Barra inferior fija en 390 px, sin desplazamiento horizontal."),
  "CFG-01": (I, "GET/PUT /api/settings", RO, ""), "CFG-02": (D, "PUT /api/settings/branding", "", "Color y nombre con vista previa. Falta el logo y aplicar el color en el portal."),
  "CFG-03": (B, "", "", "Dominio propio y correo de la agencia: requiere DNS y dominio de envío (TRA-DOM)."),
@@ -82,8 +86,8 @@ S = {
  "OPE-01": (I, "GET /api/console/agencies", f"{CO}; {E2}", "Sin ingreso mensual ni pagos vencidos: dependen de la facturación."),
  "OPE-02": (P, "POST /api/console/agencies/{id}/status", CO, ""), "OPE-03": (P, "GET/PUT /api/console/integrations", f"{CO}; {E2}", ""),
  "CRE-01": (B, "", "", "Fuentes de datos y límites por plan sin definir."), "CRE-02": (B, "", "", "Depende de CRE-01."), "CRE-03": (N, "", "", ""), "CRE-04": (N, "", "", ""),
- "CRE-05": (B, "", "", "Límites por plan y fuentes sin definir."), "CRE-06": (D, "GET/POST /api/campaigns", CA, "Las campañas se crean desde el editor y filtran el calendario. Faltan la pantalla de campañas y sus resultados agrupados."), "CRE-07": (B, "", "", "Límites de preguntas a la IA sin definir; requiere IA real."),
- "EQP-01": (D, "GET/POST/PUT/DELETE /api/tasks", f"{PU}", "Tablero con arrastrar y «Mis tareas». Falta «Deshacer» al mover y editar la tarjeta."),
+ "CRE-05": (B, "", "", "Límites por plan y fuentes sin definir."), "CRE-06": (D, "GET/POST /api/campaigns", CA, "Las campañas se crean desde el editor y filtran el calendario. Pantalla con avance, edición y estado. Faltan sus resultados agrupados."), "CRE-07": (B, "", "", "Límites de preguntas a la IA sin definir; requiere IA real."),
+ "EQP-01": (D, "GET/POST/PUT/DELETE /api/tasks", f"{PU}", "Tablero con arrastrar y «Mis tareas». Crear, editar, asignar y eliminar. Falta «Deshacer» al mover."),
  "EQP-02": (D, "GET /api/tasks (mine_open)", PU, "Contador de mis tareas. Falta el aviso diario de vencimiento."),
  "EQP-03": (N, "", "", ""), "EQP-04": (P, "POST /api/content/import/preview|import|import/undo", f"{CA}; {E3}", "CSV de hasta 200 filas. Un archivo .xlsx se guarda antes como CSV desde Excel."),
  "EQP-05": (P, "POST /api/content/{id}/duplicate", f"{PU}; {CA}; {E3}", "Copia solo las redes que la marca destino tiene conectadas."),
@@ -129,7 +133,9 @@ S = {
  "SEG-02": (D, "DELETE /api/connections/{id}", PU, "Al desconectar se borran las credenciales. Falta la respuesta a la solicitud de eliminación de Meta."),
  "SEG-03": (D, "throttle; SecurityHeaders; CORS", f"{SI}; {AC}", "Límites, cabeceras y CORS. Faltan las copias de seguridad y su prueba de restauración."),
 }
-for k in ["REP-01","REP-02","REP-04","REP-05","REP-06","REP-07","REP-08","REP-09","REP-10","REP-11","REP-12","REP-13","REP-14","REP-15"]:
+S["REP-01"] = (D, "GET /api/reports/overview", f"{MO}; {E4}", "Reporte del periodo en pantalla y para imprimir o guardar en PDF desde el navegador. Faltan los reportes guardados, su programación y el envío.")
+S["REP-14"] = (D, "GET /api/reports/overview", f"{MO}; {E4}", "El cliente ve sus resultados en pantalla. Faltan los reportes enviados por la agencia.")
+for k in ["REP-02","REP-04","REP-05","REP-06","REP-07","REP-08","REP-09","REP-10","REP-11","REP-12","REP-13","REP-15"]:
     S[k] = (N, "", "", "Reportes sin implementar (el PDF necesita Gotenberg en contenedor).")
 
 rows = list(csv.reader(open(f"{ROOT}/backlog/desarrollo/jira_desarrollo.csv", encoding="utf-8-sig")))[1:]

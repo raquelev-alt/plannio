@@ -15,7 +15,7 @@ Historias PUB-01 a PUB-06, EQP-04, EQP-05 y parte de APR-03, MET-04 y CRE-06. La
 
 ## Diseño visual
 
-Los estilos están en `web/app/calendario.css` y parten de los colores, radios, estados y anatomía de tarjeta del prototipo v16. **Falta la aprobación visual de la empresa.**
+Los estilos están en `web/app/calendario.css` y parten de los colores, radios, estados y anatomía de tarjeta del prototipo v16. La empresa lo vio el 26 dic 2026 y le agradó; esa dirección visual se llevó al resto de la plataforma.
 
 - **Tarjeta** (`PostCard`): `compact` en el mes, `cover` en la semana y `row` en el día y el celular. El orden siempre es hora, estado, título, marca y redes. El color de la tarjeta es el del estado. Sin diseño muestra el color y las iniciales de la marca.
 - **Resumen por estado**: reemplaza a la leyenda. Cuenta las publicaciones del periodo con los demás filtros aplicados y filtra al tocarlo.

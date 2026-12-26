@@ -19,9 +19,9 @@ Generada por `scripts/generar-matriz.py` desde el backlog oficial. El detalle po
 |---|---:|---:|
 | Probado | 30 | 18.1 % |
 | Implementado | 28 | 16.9 % |
-| En desarrollo | 46 | 27.7 % |
-| Bloqueado por empresa/API | 30 | 18.1 % |
-| Pendiente | 32 | 19.3 % |
+| En desarrollo | 51 | 30.7 % |
+| Bloqueado por empresa/API | 28 | 16.9 % |
+| Pendiente | 29 | 17.5 % |
 
 Criterios de aceptación del backlog: **221**. En historias con estado «Probado»: **40** (18.1 %).
 Este es el único porcentaje que se puede afirmar con evidencia; no equivale a un avance global del producto.
@@ -40,10 +40,10 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 | Publicación y calendario | 6 | 1 | 0 | 0 | 0 | 7 |
 | Aprobaciones del cliente | 1 | 1 | 1 | 0 | 0 | 3 |
 | Biblioteca de medios | 0 | 0 | 3 | 1 | 0 | 4 |
-| Bandeja de mensajes | 0 | 0 | 0 | 4 | 0 | 4 |
-| Reportes e IA | 1 | 0 | 0 | 0 | 14 | 15 |
+| Bandeja de mensajes | 0 | 0 | 2 | 2 | 0 | 4 |
+| Reportes e IA | 1 | 0 | 2 | 0 | 12 | 15 |
 | Anuncios (Meta Ads y Google Ads) | 0 | 0 | 0 | 3 | 0 | 3 |
-| Portal del cliente | 1 | 0 | 1 | 0 | 1 | 3 |
+| Portal del cliente | 1 | 0 | 2 | 0 | 0 | 3 |
 | Configuración y marca blanca | 0 | 1 | 2 | 1 | 0 | 4 |
 | Planes y facturación | 1 | 0 | 1 | 4 | 0 | 6 |
 | Notificaciones, búsqueda y perfil | 0 | 2 | 1 | 0 | 1 | 4 |
@@ -133,7 +133,7 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CAL-01** Estados vacío, carga y error en cada módulo — Carga, vacío y error con «Reintentar» en todas las pantallas hechas.
 - **SEG-01** Auditoría de acciones de negocio
 
-### En desarrollo (46)
+### En desarrollo (51)
 
 - **FUN-02** Integración continua con pruebas, análisis y accesibilidad — Flujo de CI escrito; no se ha ejecutado en GitHub.
 - **FUN-07** Despliegue en VPS listo para migrar a la nube — Contenedores y Caddy escritos; despliegue en VPS sin ejecutar ni probar.
@@ -146,25 +146,30 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **ONB-05** Paso 4: invitar al equipo y al cliente — Enlaza a Usuarios.
 - **USR-03** Matriz de roles y permisos y roles propios — Matriz de roles y permisos visible. Faltan los roles propios.
 - **MAR-01** Vista de marcas en tarjetas — Tarjetas con estado y conteos. Falta el estado «Atención» por alerta crítica y la tendencia.
-- **MAR-02** Crear, editar y archivar marcas — Crear y archivar con «Deshacer». La edición existe en la API (con lock_version) pero aún no en la pantalla.
-- **MAR-03** Empresas cliente — Solo API. Falta la pantalla.
+- **MAR-02** Crear, editar y archivar marcas — Crear y archivar con «Deshacer». Editar desde la pantalla, con aviso si otra persona la cambió antes. Vista de archivadas.
+- **MAR-03** Empresas cliente — Pestaña «Clientes» en Marcas: crear, editar y eliminar.
 - **MAR-04** Grupos de hashtags por marca — Se crean y se usan desde el editor. Falta editarlos y borrarlos en pantalla.
 - **CON-02** Enlace para que el cliente conecte sus cuentas — Se crea y envía el enlace. Falta la pantalla pública /conectar/{token} que abre el cliente.
-- **MET-02** Resumen de la agencia con pendientes del día — Pendientes del día e indicadores. Falta el selector de periodo y el filtro del calendario.
-- **MET-03** Panel de la marca — Indicadores, serie diaria y desglose por red. Falta el filtro por red y las mejores publicaciones.
+- **MET-02** Resumen de la agencia con pendientes del día — Pendientes del día e indicadores. Periodo de 7, 14, 30 o 90 días con comparación. Falta el filtro del calendario.
+- **MET-03** Panel de la marca — Indicadores, serie diaria y desglose por red. Incluye las publicaciones con mejor resultado. Falta el filtro por red.
 - **MET-04** Mapa de calor de la mejor hora para publicar — El editor propone el mejor horario con datos DEMO. Falta el mapa de calor en la pantalla de la marca.
 - **MET-05** Glosario de métricas y ayuda en cada indicador — Glosario completo. Falta el «?» en cada indicador.
 - **APR-03** Recordatorios y vencimiento de aprobaciones — Recordatorio manual hecho y probado. Faltan el recordatorio automático de 24 h y el aviso cuando llega la hora sin aprobación.
-- **MED-01** Subir archivos a la biblioteca — Sube imágenes y video con validación del contenido real. Falta la duración del video y la subida por arrastre.
-- **MED-02** Explorar, filtrar y buscar medios — Filtro por marca. Faltan los filtros por tipo y la búsqueda en pantalla.
-- **MED-03** Detalle del archivo, usar, descargar y eliminar — Eliminar con «Deshacer» y bloqueo si está en uso. Falta el detalle y la descarga.
-- **POR-01** Resumen del cliente — El cliente solo ve sus marcas (probado). Falta el selector de marca.
+- **MED-01** Subir archivos a la biblioteca — Sube imágenes y video con validación del contenido real. Subida por arrastre y de varios archivos. Falta la duración del video.
+- **MED-02** Explorar, filtrar y buscar medios — Filtro por marca y tipo, y búsqueda por nombre.
+- **MED-03** Detalle del archivo, usar, descargar y eliminar — Detalle con sus usos, descarga, «Crear publicación» y eliminar con «Deshacer»; no se elimina si está en uso.
+- **INB-02** Lista de conversaciones con filtros — Lista por marca, estado, tipo y texto, solo de las marcas asignadas. Con conversaciones DEMO hasta que exista INB-01.
+- **INB-03** Responder, asignar y resolver — Responder, asignar, cerrar y reabrir. La respuesta se guarda en Plannio y la pantalla avisa que no se envía a la red.
+- **REP-01** Programación y envío de reportes — Reporte del periodo en pantalla y para imprimir o guardar en PDF desde el navegador. Faltan los reportes guardados, su programación y el envío.
+- **REP-14** El cliente ve el reporte en pantalla — El cliente ve sus resultados en pantalla. Faltan los reportes enviados por la agencia.
+- **POR-01** Resumen del cliente — El cliente solo ve sus marcas (probado), con lo que espera su respuesta y sus próximas publicaciones. Falta el selector de marca.
+- **POR-02** Reportes del cliente — Resultados del periodo en pantalla y para imprimir. Faltan los reportes enviados por la agencia (REP).
 - **CFG-02** Logo, color y nombre visible con vista previa — Color y nombre con vista previa. Falta el logo y aplicar el color en el portal.
 - **CFG-04** Reglas de alertas de la agencia — Se activan o apagan. No hay motor de alertas (MET-06).
 - **FAC-01** Plan actual y uso del mes — Plan y uso del mes. Falta el medidor en ámbar.
 - **NOT-04** Mi perfil — Datos, contraseña, dos pasos y sesiones. Falta el cambio de correo con confirmación.
-- **CRE-06** Campañas: resultados agrupados de varias redes — Las campañas se crean desde el editor y filtran el calendario. Faltan la pantalla de campañas y sus resultados agrupados.
-- **EQP-01** Tablero de tareas del equipo — Tablero con arrastrar y «Mis tareas». Falta «Deshacer» al mover y editar la tarjeta.
+- **CRE-06** Campañas: resultados agrupados de varias redes — Las campañas se crean desde el editor y filtran el calendario. Pantalla con avance, edición y estado. Faltan sus resultados agrupados.
+- **EQP-01** Tablero de tareas del equipo — Tablero con arrastrar y «Mis tareas». Crear, editar, asignar y eliminar. Falta «Deshacer» al mover.
 - **EQP-02** Contador de mis tareas y avisos de vencimiento — Contador de mis tareas. Falta el aviso diario de vencimiento.
 - **EQP-07** Hilos y etiqueta de contenido generado con IA — Etiqueta de IA guardada y visible. Faltan los hilos.
 - **WEB-04** Videos de presentación — La sección aparece cuando la empresa cargue direcciones reales de video. Falta el reproductor.
@@ -182,14 +187,12 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **SEG-02** Eliminación de datos y desconexión de redes — Al desconectar se borran las credenciales. Falta la respuesta a la solicitud de eliminación de Meta.
 - **SEG-03** Protección de la API y copias de seguridad — Límites, cabeceras y CORS. Faltan las copias de seguridad y su prueba de restauración.
 
-### Bloqueado por empresa/API (30)
+### Bloqueado por empresa/API (28)
 
 - **CON-04** Implementar los conectores reales por red — Las llamadas reales a Meta, Google, TikTok, LinkedIn y Canva requieren credenciales corporativas y trámites aprobados (TRA-META, TRA-GOO, TRA-TTK, TRA-LIN, TRA-CAN).
 - **MED-04** Importar diseños de Canva — Requiere la integración de Canva aprobada (TRA-CAN).
-- **INB-01** Modelo de datos y sincronización de la bandeja — Requiere permisos adicionales de Meta y Google (decisión abierta).
-- **INB-02** Lista de conversaciones con filtros — Depende de INB-01.
-- **INB-03** Responder, asignar y resolver — Depende de INB-01.
-- **INB-04** Sugerencia de respuesta con IA — Depende de INB-01.
+- **INB-01** Modelo de datos y sincronización de la bandeja — Las conversaciones que se ven son DEMO. La sincronización real requiere permisos adicionales de Meta y Google (decisión abierta).
+- **INB-04** Sugerencia de respuesta con IA — Requiere IA real (decisión abierta).
 - **ADS-01** Campañas en solo lectura — Requiere acceso aprobado a Meta Ads y Google Ads.
 - **ADS-02** Promocionar una publicación (etapa 2) — Etapa 2.
 - **ADS-03** Palabras clave y negativas sugeridas (etapa 2) — Etapa 2.
@@ -215,12 +218,11 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CRM-01** Envío de eventos al CRM — Outbox, id único, firma HMAC y reintentos implementados. El envío real espera el contrato con el equipo del CRM.
 - **CRM-02** Clientes cerrados desde el CRM — Depende del contrato con el CRM.
 
-### Pendiente (32)
+### Pendiente (29)
 
 - **FUN-09** Observabilidad: registros, errores y salud de colas — Solo el registro por defecto de Laravel. La herramienta de errores es una decisión abierta.
 - **MET-01** Sincronización de métricas cada 4 horas — No existe el job de sincronización cada 4 horas. Las métricas visibles son las de datos_prueba.sql.
 - **MET-06** Alertas automáticas — Las reglas se pueden activar o apagar, pero no hay motor que genere alertas.
-- **REP-01** Programación y envío de reportes — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-02** PDF del reporte con marca de la agencia — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-04** Plantillas de reporte — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-05** Diseñador de reportes con bloques para arrastrar — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
@@ -232,9 +234,7 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **REP-11** Historial de envíos por destinatario y reenvío — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-12** Reporte puntual por rango libre — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-13** Enlace para compartir el reporte — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
-- **REP-14** El cliente ve el reporte en pantalla — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-15** El cliente administra quién recibe sus reportes — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
-- **POR-02** Reportes del cliente — Depende de los reportes (REP).
 - **NOT-02** Avisos por correo según preferencias
 - **CRE-03** SmartLinks: página de enlaces para la biografía
 - **CRE-04** Estadísticas de SmartLinks

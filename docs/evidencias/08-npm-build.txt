@@ -4,27 +4,29 @@
 
 ▲ Next.js 16.5.2 (Turbopack)
 - Environments: .env.local
-✓ Running next.config.ts took 47ms
+✓ Running next.config.ts took 33ms
 
   Creating an optimized production build ...
-✓ Compiled successfully in 761ms
+✓ Compiled successfully in 496ms
   Running TypeScript ...
-  Finished TypeScript in 3.4s ...
+  Finished TypeScript in 1630ms ...
   Collecting page data using 3 workers ...
-  Generating static pages using 3 workers (0/52) ...
-  Generating static pages using 3 workers (13/52) 
-  Generating static pages using 3 workers (26/52) 
-  Generating static pages using 3 workers (39/52) 
-✓ Generating static pages using 3 workers (52/52) in 642ms
+  Generating static pages using 3 workers (0/55) ...
+  Generating static pages using 3 workers (13/55) 
+  Generating static pages using 3 workers (27/55) 
+  Generating static pages using 3 workers (41/55) 
+✓ Generating static pages using 3 workers (55/55) in 564ms
   Finalizing page optimization ...
 
 Route (app)                      Revalidate  Expire
 ┌ ○ /                                    1m      1y
 ├ ○ /_not-found
 ├ ○ /app/accesos
+├ ○ /app/bandeja
 ├ ○ /app/biblioteca
 ├ ○ /app/bienvenida
 ├ ○ /app/calendario
+├ ○ /app/campanas
 ├ ○ /app/cola
 ├ ○ /app/conexiones
 ├ ○ /app/configuracion
@@ -36,6 +38,7 @@ Route (app)                      Revalidate  Expire
 ├ ƒ /app/pendiente/[modulo]
 ├ ○ /app/perfil
 ├ ○ /app/publicar
+├ ○ /app/reportes
 ├ ○ /app/resumen
 ├ ○ /app/tareas
 ├ ○ /app/usuarios

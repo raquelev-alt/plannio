@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## Sin publicar · 26 dic 2026 · Dirección visual en toda la plataforma
+
+### Agregado
+- **Bandeja** (`/app/bandeja`): conversaciones por marca, estado y tipo; responder, asignar, cerrar y reabrir. Funciona con conversaciones DEMO: las respuestas no salen a las redes y la pantalla lo avisa.
+- **Reportes** en la agencia y en el portal: resultados del periodo comparados con el anterior, alcance por red, mejores publicaciones y tabla por marca. Se imprime o guarda en PDF desde el navegador.
+- **Campañas** (`/app/campanas`): crear, editar y ver el avance.
+- Marcas: editar desde la pantalla, ver archivadas y administrar empresas cliente.
+- Biblioteca: arrastrar archivos, buscar, filtrar por tipo, ver el detalle, descargar y crear una publicación con el archivo.
+- Tareas: editar, asignar y eliminar. Usuarios: buscar y cambiar rol y acceso por marca.
+- API: `/reports/overview`, `/inbox/*` y periodo en el resumen y las métricas. Sin cambios de esquema.
+- `DemoModulesSeeder`: conversaciones y diseños de ejemplo. Solo agrega.
+
+### Rediseñado
+- **Página pública:** el producto se muestra en movimiento y el recorrido de un mes avanza al bajar. El movimiento se puede pausar y se apaga si el equipo pide menos movimiento.
+- **Nueva publicación:** página completa en cuatro pasos (contenido, adaptar por red, programación y confirmación) con la vista previa siempre al lado.
+- Resumen, conexiones, configuración, plan, análisis con IA, bienvenida, perfil, portal del cliente, ingreso y consola con la misma jerarquía.
+- Los estilos comunes de los módulos viven en `web/app/modulos.css` y los del sitio público en `web/app/sitio.css`.
+
 ## Sin publicar · 26 dic 2026 · Calendario editorial
 
 ### Agregado
@@ -10,7 +28,7 @@
 - API: `/calendar/dates`, `/campaigns`, `/brands/{id}/best-times`, `/content/adapt`, `/content/{id}/remind`, `/content/import/*`. Sin cambios de esquema.
 - `DemoCalendarSeeder`: datos de ejemplo del calendario. Solo agrega.
 
-### Rediseñado (segunda revisión visual, pendiente de aprobación)
+### Rediseñado (segunda revisión visual, el usuario la vio y le agradó)
 - Calendario: un solo tablero con navegación, filtros, resumen por estado con cifras y cuadrícula. Tarjetas con hora, estado, título en dos líneas, marca, redes y diseño; en la semana manda el diseño y en el día la tarjeta ocupa todo el ancho.
 - Celular: el mes completo cabe en pantalla y debajo aparece la agenda del día elegido. La semana es una lista por día.
 - Menú lateral: pie de usuario fijo, un icono distinto por sección y la marca «Pronto» en los módulos sin construir.
