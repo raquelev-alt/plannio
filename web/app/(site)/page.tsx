@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SitePage } from "@/components/site/chrome";
 import { DemoSection } from "@/components/site/demo-form";
-import { CtaBand, Features, Hero, How, Peru, PortalSpot, Trust } from "@/components/site/gen/inicio";
+import { CtaBand, Hero, Month, Networks, Start } from "@/components/site/landing";
 import { Modules } from "@/components/site/gen/modules";
 import { Faq, Plans, Products, Testimonials, Videos } from "@/components/site/sections";
 import { getSite } from "@/lib/site";
@@ -29,14 +29,12 @@ export default async function Home() {
     <SitePage site={site}>
       {ld.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
       <Hero />
-      <Trust />
+      <Networks />
       <Videos items={c.videos ?? []} />
-      <Features />
+      <Month />
       <Modules />
-      <How />
-      <PortalSpot />
+      <Start />
       <Plans plans={site?.plans ?? []} />
-      <Peru />
       <Testimonials items={c.testimonials ?? []} />
       <DemoSection />
       <Products items={c.products ?? []} />
