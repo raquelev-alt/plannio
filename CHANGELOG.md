@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## Sin publicar · 26 dic 2026 · Calendario editorial
+
+### Agregado
+- Calendario con vistas de mes, semana, día y lista según el prototipo v16; filtros por marca, cliente, red, campaña y estado; «+» en cada celda; tarjetas con logotipo de la red, miniatura, hora y estado; arrastrar para reprogramar; actualización automática.
+- Panel lateral con historial, resultados, aprobación, comentarios y acciones según permisos. Reprogramar sin arrastrar, para teclado y celular.
+- Editor completo para crear y editar: varios archivos con orden, texto y hora por red, formatos, botón de Google Business, opciones de TikTok, campaña, repetición, mejor horario (DEMO), adaptación con IA (DEMO) y vista previa en móvil y escritorio.
+- Fechas comerciales en el calendario e importación desde CSV con revisión por fila y «Deshacer».
+- API: `/calendar/dates`, `/campaigns`, `/brands/{id}/best-times`, `/content/adapt`, `/content/{id}/remind`, `/content/import/*`. Sin cambios de esquema.
+- `DemoCalendarSeeder`: datos de ejemplo del calendario. Solo agrega.
+
+### Corregido
+- Una publicación podía quedar en «Publicando» para siempre o no salir después de editarla; se publicaba sin guardar el resultado; se publicaba de agencias suspendidas o marcas archivadas.
+- Editar una publicación aprobada conservaba la aprobación anterior. Ahora la anula.
+- «Deshacer» una cancelación devolvía siempre a borrador. Ahora devuelve el estado anterior.
+- Duplicar a otras marcas perdía las redes. Ahora usa las que la marca destino tiene conectadas.
+- El límite de 120 peticiones por minuto se alcanzaba navegando rápido y también impedía guardar. Ahora hay 300 lecturas y 120 cambios por minuto por persona, y las miniaturas llevan su propio límite. El mensaje está en español.
+
+### Cambiado
+- El formulario corto de `/app/publicar` se reemplazó por el editor completo. Conserva todo lo que hacía.
+
 ## 0.1.0 · 15 dic 2026 · Base funcional
 
 ### Agregado

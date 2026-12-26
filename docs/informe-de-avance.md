@@ -1,4 +1,19 @@
-# Informe de avance · 15 dic 2026
+# Informe de avance
+
+## 0. Actualización del 26 dic 2026 · Calendario editorial
+
+Se rediseñó el calendario según el prototipo v16 y se corrigieron los errores de publicación y aprobación que lo afectaban. El detalle está en `docs/calendario-editorial.md`, la lista de cambios en `CHANGELOG.md` y las capturas en `docs/capturas/calendario/`.
+
+| Prueba | Resultado | Archivo |
+|---|---|---|
+| Pest sobre PostgreSQL 17 y PHP 8.4 | 157 pasan | `04-composer-test.txt` |
+| Lógica del kit | 39 pasan | `05-pruebas-kit.txt` |
+| Playwright con axe-core, 1440, 768 y 390 px | 61 pasan | `09-npm-test-e2e.txt` |
+| Pint, PHPStan, ESLint, TypeScript y compilación | Sin errores | `02`, `03`, `06`, `07` y `08` |
+
+Las pruebas SQL (`01`) no se repitieron: el esquema no cambió. **Sigue en DEMO**: publicación, resultados, mejor horario e IA. **Queda fuera**: Canva (faltan credenciales), revisores externos y recordatorio automático de aprobación.
+
+Las secciones 1 y 3 a 6 describen la entrega del 15 de diciembre. La tabla de la sección 2 está actualizada.
 
 ## 1. Resumen
 
@@ -12,13 +27,13 @@ Sobre las 166 historias del backlog (`docs/matriz-trazabilidad.csv`):
 
 | Estado | Historias | % |
 |---|---:|---:|
-| Probado (criterios cubiertos por pruebas automáticas) | 24 | 14.5 % |
-| Implementado (funciona; algún criterio sin prueba o con una diferencia) | 29 | 17.5 % |
-| En desarrollo (parcial) | 47 | 28.3 % |
+| Probado (criterios cubiertos por pruebas automáticas) | 30 | 18.1 % |
+| Implementado (funciona; algún criterio sin prueba o con una diferencia) | 28 | 16.9 % |
+| En desarrollo (parcial) | 46 | 27.7 % |
 | Bloqueado por empresa o proveedor | 30 | 18.1 % |
-| Pendiente | 36 | 21.7 % |
+| Pendiente | 32 | 19.3 % |
 
-Criterios de aceptación en historias «Probado»: **32 de 221 (14.5 %)**. Es el único porcentaje respaldado por evidencia. No se declara un porcentaje global de avance.
+Criterios de aceptación en historias «Probado»: **40 de 221 (18.1 %)**. Es el único porcentaje respaldado por evidencia. No se declara un porcentaje global de avance.
 
 Por frente:
 

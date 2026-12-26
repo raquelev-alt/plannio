@@ -1,4 +1,4 @@
-Note: Using configuration file /home/claude/plannio/api/phpstan.neon.
+Note: Using configuration file /w/api/phpstan.neon.
 
  [OK] No errors                                                                 
 

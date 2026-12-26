@@ -8,3 +8,7 @@ Playwright: 1.63.0
 
 ATENCIÓN: la arquitectura pide PHP 8.4, PostgreSQL 17 y Redis 8. Aquí no había Docker ni esas versiones.
 Se ejecutó con las versiones de arriba; los contenedores (docker-compose.yml) NO se arrancaron ni probaron.
+
+# Corrida del 26 dic 2026 (archivos 02 a 09)
+PHP 8.4.11, PostgreSQL 17, Redis 8, Node 22, Next.js 16.5.2, Chromium de Playwright.
+La caché y las colas de la API usaron archivos y modo síncrono; Horizon no se ejecutó. El archivo 01 es de la corrida anterior: el esquema no cambió.

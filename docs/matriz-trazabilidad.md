@@ -17,13 +17,13 @@ Generada por `scripts/generar-matriz.py` desde el backlog oficial. El detalle po
 
 | Estado | Historias | % |
 |---|---:|---:|
-| Probado | 24 | 14.5 % |
-| Implementado | 29 | 17.5 % |
-| En desarrollo | 47 | 28.3 % |
+| Probado | 30 | 18.1 % |
+| Implementado | 28 | 16.9 % |
+| En desarrollo | 46 | 27.7 % |
 | Bloqueado por empresa/API | 30 | 18.1 % |
-| Pendiente | 36 | 21.7 % |
+| Pendiente | 32 | 19.3 % |
 
-Criterios de aceptación del backlog: **221**. En historias con estado «Probado»: **32** (14.5 %).
+Criterios de aceptación del backlog: **221**. En historias con estado «Probado»: **40** (18.1 %).
 Este es el único porcentaje que se puede afirmar con evidencia; no equivale a un avance global del producto.
 
 ## Por épica
@@ -36,9 +36,9 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 | Usuarios, roles y permisos | 2 | 1 | 1 | 0 | 0 | 4 |
 | Marcas y clientes | 0 | 0 | 4 | 0 | 0 | 4 |
 | Conexiones con redes y accesos | 0 | 2 | 1 | 1 | 0 | 4 |
-| Métricas, panel y alertas | 0 | 0 | 3 | 0 | 3 | 6 |
-| Publicación y calendario | 2 | 2 | 3 | 0 | 0 | 7 |
-| Aprobaciones del cliente | 1 | 1 | 0 | 0 | 1 | 3 |
+| Métricas, panel y alertas | 0 | 0 | 4 | 0 | 2 | 6 |
+| Publicación y calendario | 6 | 1 | 0 | 0 | 0 | 7 |
+| Aprobaciones del cliente | 1 | 1 | 1 | 0 | 0 | 3 |
 | Biblioteca de medios | 0 | 0 | 3 | 1 | 0 | 4 |
 | Bandeja de mensajes | 0 | 0 | 0 | 4 | 0 | 4 |
 | Reportes e IA | 1 | 0 | 0 | 0 | 14 | 15 |
@@ -48,8 +48,8 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 | Planes y facturación | 1 | 0 | 1 | 4 | 0 | 6 |
 | Notificaciones, búsqueda y perfil | 0 | 2 | 1 | 0 | 1 | 4 |
 | Consola del operador de Plannio | 2 | 1 | 0 | 0 | 0 | 3 |
-| Crecimiento y competencia | 0 | 0 | 0 | 4 | 3 | 7 |
-| Trabajo en equipo y productividad | 0 | 0 | 4 | 1 | 2 | 7 |
+| Crecimiento y competencia | 0 | 0 | 1 | 4 | 2 | 7 |
+| Trabajo en equipo y productividad | 2 | 0 | 3 | 1 | 1 | 7 |
 | Más redes, datos y celular | 0 | 0 | 0 | 1 | 3 | 4 |
 | Sitio público plannio.pe y venta en línea | 5 | 4 | 2 | 3 | 1 | 15 |
 | Consola de la plataforma: roles, venta y atención | 1 | 4 | 1 | 0 | 0 | 6 |
@@ -69,21 +69,27 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 
 ## Historias por estado
 
-### Probado (24)
+### Probado (30)
 
 - **ACC-01** Inicio de sesión con correo y contraseña
 - **ACC-02** Verificación en dos pasos al ingresar
 - **ACC-05** Confirmación del correo y aceptación de invitaciones
 - **USR-01** Lista del equipo y de usuarios de clientes
 - **USR-02** Invitar y editar personas con rol y marcas — El límite del plan responde con mensaje (no con un modal propio).
+- **PUB-01** Editor de publicaciones multired — Contador en rojo y bloqueo por red; envío a aprobación con aviso al cliente. Canva queda pendiente de credenciales (MED-04).
+- **PUB-02** Vista previa por red y dispositivo — Móvil y escritorio por red, con el corte «… más» de cada una y el botón de Google Business. Son representaciones de Plannio, no la vista oficial de cada red.
 - **PUB-03** Opciones obligatorias de TikTok
-- **PUB-06** Duplicar y cancelar con «Deshacer»
+- **PUB-04** Calendario mes, semana y lista con arrastrar — Mes, semana, día y lista; filtros por marca, cliente, red, campaña y estado; se actualiza sola cada 30 segundos.
+- **PUB-05** Panel lateral con el detalle de la publicación — Historial, recordatorio y resultados. Las métricas son DEMO hasta conectar las redes (MET-01).
+- **PUB-06** Duplicar y cancelar con «Deshacer» — «Deshacer» devuelve el estado que tenía antes.
 - **APR-02** Pedir cambios con motivo y comentario
 - **REP-03** Análisis con IA y consumo — Con IA de prueba (DEMO). La IA real es una decisión abierta.
 - **POR-03** Portal en el celular con barra inferior — Barra inferior fija en 390 px, sin desplazamiento horizontal.
 - **FAC-02** Aplicar los límites del plan en todo el sistema
 - **OPE-02** Suspender y reactivar agencias
 - **OPE-03** Panel de integraciones y trámites (completar)
+- **EQP-04** Programación masiva desde Excel o CSV — CSV de hasta 200 filas. Un archivo .xlsx se guarda antes como CSV desde Excel.
+- **EQP-05** Duplicar una publicación a otras marcas — Copia solo las redes que la marca destino tiene conectadas.
 - **WEB-03** Sección de módulos con vista por módulo
 - **WEB-05** Formulario de demostración y contacto
 - **WEB-07** Testimonios reales — Sin testimonios cargados: la sección no existe.
@@ -96,7 +102,7 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CAL-03** Accesibilidad WCAG 2.2 AA en todas las pantallas — axe-core sin violaciones serias o críticas en las pantallas probadas.
 - **CAL-04** Diseño adaptable a celular y tableta — 390, 768 y 1440 px.
 
-### Implementado (29)
+### Implementado (28)
 
 - **FUN-01** Crear el monorepositorio con API Laravel y aplicación Next.js — Monorepositorio api/ + web/. Docker escrito pero no ejecutado en este entorno.
 - **FUN-03** Middleware de agencia (RLS) en cada petición y en cada job — 404 entre agencias y contexto obligatorio probados. La resolución por subdominio está implementada sin prueba automática.
@@ -108,7 +114,6 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **USR-04** Autorización en la API por permiso y por marca — CONFLICTO: la historia pide 403 al diseñador que publica, pero el esquema le da «content.schedule». Manda el esquema: recibe 403 solo en marcas no asignadas. Ver decisión DA-13.
 - **CON-01** Pantalla de conexiones por marca — Probado con el conector de prueba (DEMO). Con redes reales depende de CON-04.
 - **CON-03** Bandeja de accesos por vencer
-- **PUB-01** Editor de publicaciones multired — El límite de caracteres se valida en la API y se muestra en el editor.
 - **PUB-07** Cola de publicación y reintentos (interfaz) — Reintentos 1, 3, 9, 27 y 81 min, máximo 5.
 - **APR-01** Aprobar publicaciones desde el portal — El contador del menú se actualiza al recargar, no al instante.
 - **CFG-01** Datos de la agencia
@@ -128,7 +133,7 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CAL-01** Estados vacío, carga y error en cada módulo — Carga, vacío y error con «Reintentar» en todas las pantallas hechas.
 - **SEG-01** Auditoría de acciones de negocio
 
-### En desarrollo (47)
+### En desarrollo (46)
 
 - **FUN-02** Integración continua con pruebas, análisis y accesibilidad — Flujo de CI escrito; no se ha ejecutado en GitHub.
 - **FUN-07** Despliegue en VPS listo para migrar a la nube — Contenedores y Caddy escritos; despliegue en VPS sin ejecutar ni probar.
@@ -143,14 +148,13 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **MAR-01** Vista de marcas en tarjetas — Tarjetas con estado y conteos. Falta el estado «Atención» por alerta crítica y la tendencia.
 - **MAR-02** Crear, editar y archivar marcas — Crear y archivar con «Deshacer». La edición existe en la API (con lock_version) pero aún no en la pantalla.
 - **MAR-03** Empresas cliente — Solo API. Falta la pantalla.
-- **MAR-04** Grupos de hashtags por marca — Solo API (máximo 60). Falta la pantalla.
+- **MAR-04** Grupos de hashtags por marca — Se crean y se usan desde el editor. Falta editarlos y borrarlos en pantalla.
 - **CON-02** Enlace para que el cliente conecte sus cuentas — Se crea y envía el enlace. Falta la pantalla pública /conectar/{token} que abre el cliente.
 - **MET-02** Resumen de la agencia con pendientes del día — Pendientes del día e indicadores. Falta el selector de periodo y el filtro del calendario.
 - **MET-03** Panel de la marca — Indicadores, serie diaria y desglose por red. Falta el filtro por red y las mejores publicaciones.
+- **MET-04** Mapa de calor de la mejor hora para publicar — El editor propone el mejor horario con datos DEMO. Falta el mapa de calor en la pantalla de la marca.
 - **MET-05** Glosario de métricas y ayuda en cada indicador — Glosario completo. Falta el «?» en cada indicador.
-- **PUB-02** Vista previa por red y dispositivo — Vista previa simple por red. Falta la vista por dispositivo y el corte «… más».
-- **PUB-04** Calendario mes, semana y lista con arrastrar — Mes y Lista con arrastrar y «Deshacer». Falta la vista Semana.
-- **PUB-05** Panel lateral con el detalle de la publicación — Detalle con acciones. Faltan el recordatorio al cliente y las métricas de lo publicado.
+- **APR-03** Recordatorios y vencimiento de aprobaciones — Recordatorio manual hecho y probado. Faltan el recordatorio automático de 24 h y el aviso cuando llega la hora sin aprobación.
 - **MED-01** Subir archivos a la biblioteca — Sube imágenes y video con validación del contenido real. Falta la duración del video y la subida por arrastre.
 - **MED-02** Explorar, filtrar y buscar medios — Filtro por marca. Faltan los filtros por tipo y la búsqueda en pantalla.
 - **MED-03** Detalle del archivo, usar, descargar y eliminar — Eliminar con «Deshacer» y bloqueo si está en uso. Falta el detalle y la descarga.
@@ -159,9 +163,9 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CFG-04** Reglas de alertas de la agencia — Se activan o apagan. No hay motor de alertas (MET-06).
 - **FAC-01** Plan actual y uso del mes — Plan y uso del mes. Falta el medidor en ámbar.
 - **NOT-04** Mi perfil — Datos, contraseña, dos pasos y sesiones. Falta el cambio de correo con confirmación.
+- **CRE-06** Campañas: resultados agrupados de varias redes — Las campañas se crean desde el editor y filtran el calendario. Faltan la pantalla de campañas y sus resultados agrupados.
 - **EQP-01** Tablero de tareas del equipo — Tablero con arrastrar y «Mis tareas». Falta «Deshacer» al mover y editar la tarjeta.
 - **EQP-02** Contador de mis tareas y avisos de vencimiento — Contador de mis tareas. Falta el aviso diario de vencimiento.
-- **EQP-05** Duplicar una publicación a otras marcas — Duplica a otras marcas como borrador, sin redes. Falta copiar las redes que la marca destino sí tiene.
 - **EQP-07** Hilos y etiqueta de contenido generado con IA — Etiqueta de IA guardada y visible. Faltan los hilos.
 - **WEB-04** Videos de presentación — La sección aparece cuando la empresa cargue direcciones reales de video. Falta el reproductor.
 - **WEB-13** Documentos legales con versiones — Documentos versionados y congelados al publicar. Falta exigir la nueva aceptación al ingresar. Textos: borradores.
@@ -211,13 +215,11 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CRM-01** Envío de eventos al CRM — Outbox, id único, firma HMAC y reintentos implementados. El envío real espera el contrato con el equipo del CRM.
 - **CRM-02** Clientes cerrados desde el CRM — Depende del contrato con el CRM.
 
-### Pendiente (36)
+### Pendiente (32)
 
 - **FUN-09** Observabilidad: registros, errores y salud de colas — Solo el registro por defecto de Laravel. La herramienta de errores es una decisión abierta.
 - **MET-01** Sincronización de métricas cada 4 horas — No existe el job de sincronización cada 4 horas. Las métricas visibles son las de datos_prueba.sql.
-- **MET-04** Mapa de calor de la mejor hora para publicar
 - **MET-06** Alertas automáticas — Las reglas se pueden activar o apagar, pero no hay motor que genere alertas.
-- **APR-03** Recordatorios y vencimiento de aprobaciones
 - **REP-01** Programación y envío de reportes — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-02** PDF del reporte con marca de la agencia — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
 - **REP-04** Plantillas de reporte — Reportes sin implementar (el PDF necesita Gotenberg en contenedor).
@@ -236,9 +238,7 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **NOT-02** Avisos por correo según preferencias
 - **CRE-03** SmartLinks: página de enlaces para la biografía
 - **CRE-04** Estadísticas de SmartLinks
-- **CRE-06** Campañas: resultados agrupados de varias redes
 - **EQP-03** Revisores externos que solo comentan
-- **EQP-04** Programación masiva desde Excel o CSV
 - **EXT-02** Conector de Looker Studio — Etapa 3.
 - **EXT-03** Exportar datos a Excel y CSV — Etapa 3.
 - **EXT-04** Aplicación instalable con avisos en el celular — Etapa 3.

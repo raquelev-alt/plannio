@@ -2,7 +2,7 @@
 
 SaaS de GRUPO DE SOLUCIONES CREATIVAS (Perú) para que las agencias de marketing gestionen sus marcas y las de sus clientes: redes sociales, publicaciones, calendario, métricas, aprobaciones, portal del cliente, sitio comercial y consola de la plataforma.
 
-> **Estado real:** esta entrega es una base funcional y probada, **no el producto completo**. De las 166 historias del backlog, 24 están probadas, 29 implementadas, 47 a medias, 30 bloqueadas por trámites o decisiones y 36 sin empezar. El detalle está en [`docs/matriz-trazabilidad.md`](docs/matriz-trazabilidad.md) y el informe en [`docs/informe-de-avance.md`](docs/informe-de-avance.md).
+> **Estado real:** esta entrega es una base funcional y probada, **no el producto completo**. De las 166 historias del backlog, 30 están probadas, 28 implementadas, 46 a medias, 30 bloqueadas por trámites o decisiones y 32 sin empezar. El detalle está en [`docs/matriz-trazabilidad.md`](docs/matriz-trazabilidad.md) y el informe en [`docs/informe-de-avance.md`](docs/informe-de-avance.md).
 
 ## Estructura
 
@@ -35,7 +35,7 @@ composer install
 php artisan key:generate
 sed -i "s|^PLANNIO_TOKEN_KEY=.*|PLANNIO_TOKEN_KEY=$(php -r 'echo base64_encode(random_bytes(32));')|" .env
 # edita .env → PLANNIO_DEMO_PASSWORD=<contraseña de demostración>
-php artisan db:seed                              # agencia demo + 12 cuentas demo
+php artisan db:seed                              # agencia demo + 12 cuentas demo + ejemplos del calendario
 php artisan serve --port=8000
 
 # 3. Web (otra terminal)
