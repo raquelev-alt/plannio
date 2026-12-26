@@ -241,3 +241,20 @@ it('SEG-02 otra agencia no ve ni cambia nada del calendario', function () {
     expect(as_($b, 'owner')->getJson('/api/content?brand_id='.$a['brands'][0])->json('data'))->toBe([]);
     as_($b, 'owner')->postJson('/api/content/import/undo', ['ids' => [$id]])->assertStatus(422);
 });
+
+it('PUB-04 las miniaturas no gastan el límite de peticiones de la aplicación', function () {
+    Storage::fake((string) config('filesystems.default'));
+    $a = agency();
+    $id = as_($a, 'designer')->post('/api/media', ['brand_id' => $a['brands'][0], 'file' => UploadedFile::fake()->image('a.png', 20, 20)])->assertCreated()->json('id');
+    $r = as_($a, 'designer')->get("/api/media/$id/file")->assertOk();
+    expect((int) $r->headers->get('X-RateLimit-Limit'))->toBe(900)->and($r->headers->get('Cache-Control'))->toContain('no-store');
+    expect((int) as_($a, 'designer')->getJson('/api/brands')->assertOk()->headers->get('X-RateLimit-Limit'))->toBe(300);
+    expect((int) as_($a, 'designer')->postJson('/api/notifications/read')->headers->get('X-RateLimit-Limit'))->toBe(120);
+});
+
+it('CAL-01 al superar el límite de peticiones el mensaje está en español', function () {
+    $a = agency();
+    Illuminate\Support\Facades\RateLimiter::for('api', fn () => Illuminate\Cache\RateLimiting\Limit::perMinute(1)->by('prueba-limite'));
+    as_($a, 'designer')->getJson('/api/brands')->assertOk();
+    as_($a, 'designer')->getJson('/api/brands')->assertStatus(429)->assertJsonPath('message', 'Hiciste muchas acciones seguidas. Espera un momento y vuelve a intentar.');
+});

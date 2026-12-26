@@ -50,7 +50,9 @@ final class AppServiceProvider extends ServiceProvider
             }
         }
 
-        RateLimiter::for('api', fn (Request $r) => Limit::perMinute(120)->by($r->user()?->id ?: $r->ip()));
+        // Abrir una pantalla hace unas diez lecturas: con un solo límite de 120, diez pantallas en un minuto bloqueaban también guardar.
+        RateLimiter::for('api', fn (Request $r) => $r->isMethodSafe() ? Limit::perMinute(300)->by('leer:'.($r->user()?->id ?: $r->ip())) : Limit::perMinute(120)->by('escribir:'.($r->user()?->id ?: $r->ip())));
+        RateLimiter::for('media', fn (Request $r) => Limit::perMinute(900)->by('media:'.($r->user()?->id ?: $r->ip())));
         // FUN-04: 5 intentos fallidos en 15 minutos para un mismo correo e IP.
         $max = (int) config('plannio.login_max_attempts', 5);
         RateLimiter::for('login', fn (Request $r) => [

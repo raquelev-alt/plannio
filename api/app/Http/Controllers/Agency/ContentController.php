@@ -185,7 +185,7 @@ final class ContentController extends Controller
             'edit' => $edit && $open,
             'move' => $schedule && in_array($item->status, ['draft', 'scheduled', 'pending_approval', 'changes_requested'], true),
             'schedule' => $schedule && $item->status === 'draft',
-            'cancel' => $schedule && $open && $item->status !== 'draft',
+            'cancel' => $schedule && $open,
             'delete' => $open && Gate::allows('content.delete', [$item]),
             'duplicate' => $edit,
             'request_approval' => $edit && in_array($item->status, ['draft', 'changes_requested'], true),

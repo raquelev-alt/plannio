@@ -138,7 +138,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         Route::get('media', [WorkController::class, 'media']);
         Route::post('media', [WorkController::class, 'uploadMedia']);
-        Route::get('media/{asset}/file', [WorkController::class, 'mediaFile']);
+        // Un mes del calendario pide decenas de miniaturas: llevan su propio límite para no agotar el de la aplicación.
+        Route::get('media/{asset}/file', [WorkController::class, 'mediaFile'])->withoutMiddleware('throttle:api')->middleware('throttle:media');
         Route::delete('media/{asset}', [WorkController::class, 'destroyMedia']);
         Route::post('media/{asset}/restore', [WorkController::class, 'restoreMedia']);
 

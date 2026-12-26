@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'code', 'token']);
         $exceptions->render(fn (AuthenticationException $e) => response()->json(['message' => 'Inicia sesión para continuar.'], 401));
         $exceptions->render(fn (AuthorizationException $e) => response()->json(['message' => 'No tienes permiso para esta acción.'], 403));
+        $exceptions->render(fn (Illuminate\Http\Exceptions\ThrottleRequestsException $e) => response()->json(['message' => 'Hiciste muchas acciones seguidas. Espera un momento y vuelve a intentar.'], 429, $e->getHeaders()));
         // Errores de reglas de la base (códigos WL…): mensaje de negocio, nunca el SQL ni datos internos.
         $exceptions->render(function (QueryException $e, Request $request) {
             $state = (string) ($e->errorInfo[0] ?? '');
