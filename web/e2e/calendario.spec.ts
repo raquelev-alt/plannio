@@ -24,6 +24,8 @@ async function seed(page: Page, title: string, date: string, hour = "15:00"): Pr
     return (await r.json()).id as string;
   }, { title, at: `${date}T${hour}:00-05:00` });
 }
+/** Va a un paso del creador de publicaciones. */
+const step = (page: Page, name: "Contenido" | "Adaptar por red" | "Programación" | "Confirmación") => page.getByRole("list", { name: "Pasos" }).getByRole("button", { name }).click();
 const card = (page: Page, title: string) => page.locator(".pcard").filter({ hasText: title });
 const cell = (page: Page, date: string) => page.locator(`[data-day="${date}"]`);
 
@@ -45,9 +47,12 @@ test("PUB-04 cada celda tiene su «+», incluso los días que ya pasaron, y abre
   await expect(page.locator(".cday .cal-add")).toHaveCount(cells);
   await page.goto("/app/calendario?vista=mes&fecha=" + day(12));
   await cell(page, day(12)).getByRole("button", { name: /^Crear publicación/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nueva publicación" })).toBeVisible();
+  await step(page, "Programación");
   await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(day(12));
   await page.goto("/app/publicar?fecha=" + day(-3));
   await expect(page.getByText("Ese día ya pasó")).toBeVisible();
+  await step(page, "Programación");
   await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(day(3));
 });
 
@@ -99,6 +104,7 @@ test("PUB-04 en el celular el mes completo cabe en pantalla y al tocar un día s
   await expect(card(page, title)).toContainText("15:00");
   await expectNoHorizontalScroll(page);
   await page.getByRole("button", { name: /^Crear publicación el/ }).click();
+  await step(page, "Programación");
   await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(day(23));
 });
 
@@ -194,6 +200,7 @@ test("PUB-01, PUB-02 y PUB-03 crear con diseño, texto y hora por red, ver la vi
   const title = name("Editor");
   await page.getByLabel("Título interno (opcional)").fill(title);
   await page.getByLabel("Texto de la publicación").fill("Texto base para todas las redes. " + "Café de especialidad. ".repeat(10));
+  await page.getByRole("button", { name: "Continuar" }).click();
   const tabs = page.getByRole("group", { name: "Texto por red" });
   await tabs.getByRole("button", { name: "Instagram" }).click();
   await page.getByLabel("Texto para Instagram").fill("Solo para Instagram ☕");
@@ -205,8 +212,14 @@ test("PUB-01, PUB-02 y PUB-03 crear con diseño, texto y hora por red, ver la vi
   await preview.getByRole("button", { name: "Escritorio" }).click();
   await expect(preview).toContainText("facebook.com");
 
-  await page.getByLabel("Misma fecha y hora para todas las redes").uncheck();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Misma fecha y hora para todas las redes").uncheck({ force: true });
   await page.getByLabel("Hora en Facebook").fill("12:30");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Paso 4 de 4: Confirmación" })).toBeFocused();   // «Continuar» nunca envía por accidente
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
   await page.getByRole("button", { name: "Enviar a aprobación" }).click();
   await expect(page.getByText("Enviada al cliente para aprobación")).toBeVisible();
 
@@ -216,8 +229,10 @@ test("PUB-01, PUB-02 y PUB-03 crear con diseño, texto y hora por red, ver la vi
   await page.getByRole("dialog", { name: title }).getByRole("link", { name: "Editar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Editar publicación" })).toBeVisible();
   await expect(page.getByText("se anula la aprobación actual")).toBeVisible();
-  await expect(page.getByLabel("Hora en Facebook")).toHaveValue("12:30");
   await expect(page.locator(".mt-list li")).toHaveCount(2);
+  await step(page, "Programación");
+  await expect(page.getByLabel("Hora en Facebook")).toHaveValue("12:30");
+  await step(page, "Adaptar por red");
   await page.getByRole("group", { name: "Texto por red" }).getByRole("button", { name: /Instagram/ }).click();
   await expect(page.getByLabel("Texto para Instagram")).toHaveValue("Solo para Instagram ☕");
 });
@@ -225,13 +240,14 @@ test("PUB-01, PUB-02 y PUB-03 crear con diseño, texto y hora por red, ver la vi
 test("PUB-02 la IA adapta el texto a cada red en modo DEMO, se puede deshacer, y el límite de una red impide programar", async ({ page }) => {
   await open(page, "analista", "/app/publicar");
   await page.getByLabel("Marca", { exact: true }).selectOption({ label: "Café Tunki" });
-  await expect(page.getByRole("group", { name: "Texto por red" }).getByRole("button", { name: "Instagram" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Publicar en" }).getByRole("button", { name: "Instagram" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Texto de la publicación").fill("Nuevo café de origen en nuestros locales.");
   await page.getByRole("button", { name: "Adaptar con IA a cada red" }).click();
   await expect(page.getByText(/^DEMO: textos de prueba/)).toBeVisible();
   await expect(page.getByLabel("Contenido generado con IA (se etiqueta)")).toBeChecked();
   await page.getByRole("button", { name: "Deshacer" }).click();
   await expect(page.getByLabel("Contenido generado con IA (se etiqueta)")).not.toBeChecked();
+  await step(page, "Adaptar por red");
   await page.getByRole("group", { name: "Texto por red" }).getByRole("button", { name: "Instagram" }).click();
   await page.getByLabel("Texto para Instagram").fill("a".repeat(2300));
   await page.getByRole("button", { name: "Enviar a aprobación" }).click();
@@ -282,6 +298,7 @@ test("PUB-04 lo que cambia otra persona aparece solo, sin recargar la página", 
 test("PUB-01, PUB-02 y PUB-05 contador en rojo, corte de Instagram en 125 y resultados de lo publicado rotulados DEMO", async ({ page }) => {
   await open(page, "administrador", "/app/publicar");
   await page.getByLabel("Marca", { exact: true }).selectOption({ label: "Café Tunki" });
+  await step(page, "Adaptar por red");
   await page.getByRole("group", { name: "Texto por red" }).getByRole("button", { name: "Instagram" }).click();
   await page.getByLabel("Texto para Instagram").fill("b".repeat(2300));
   await expect(page.locator("#ed-count")).toHaveClass(/over/);

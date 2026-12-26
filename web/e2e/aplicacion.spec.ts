@@ -103,7 +103,7 @@ test.describe("Agencia", () => {
 
   test("CAL-03 pantallas principales de la agencia sin violaciones serias de accesibilidad", async ({ page }) => {
     await login(page, "admin" + D);
-    for (const path of ["/app/marcas", "/app/calendario", "/app/tareas", "/app/usuarios", "/app/conexiones", "/app/publicar", "/app/facturacion", "/app/configuracion", "/app/cola", "/app/perfil", "/app/pendiente/reportes"]) {
+    for (const path of ["/app/marcas", "/app/calendario", "/app/tareas", "/app/usuarios", "/app/conexiones", "/app/publicar", "/app/facturacion", "/app/configuracion", "/app/cola", "/app/perfil", "/app/pendiente/meta-ads", "/app/biblioteca", "/app/campanas", "/app/bandeja", "/app/reportes", "/app/ia", "/app/accesos", "/app/bienvenida"]) {
       await page.goto(path);
       await settle(page);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -113,7 +113,7 @@ test.describe("Agencia", () => {
 
   test("CAL-04 las pantallas de la agencia no tienen desplazamiento horizontal @adaptable", async ({ page }) => {
     await login(page, "admin" + D);
-    for (const path of ["/app/marcas", "/app/calendario", "/app/tareas", "/app/usuarios", "/app/conexiones", "/app/publicar"]) {
+    for (const path of ["/app/marcas", "/app/calendario", "/app/tareas", "/app/usuarios", "/app/conexiones", "/app/publicar", "/app/biblioteca", "/app/campanas", "/app/bandeja", "/app/reportes", "/app/configuracion", "/app/facturacion", "/app/perfil", "/app/ia", "/app/bienvenida"]) {
       await page.goto(path);
       await settle(page);
       await expectNoHorizontalScroll(page);

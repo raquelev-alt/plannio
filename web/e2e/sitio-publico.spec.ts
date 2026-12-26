@@ -18,6 +18,21 @@ test.describe("Sitio público plannio.pe", () => {
     await expectAccessible(page);
   });
 
+  test("WEB-02 la portada muestra el producto en movimiento, se puede pausar y respeta a quien prefiere menos movimiento", async ({ page, browser }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Solo necesarias" }).click();
+    const pause = page.getByRole("button", { name: "Pausar animación" });
+    await expect(pause).toBeVisible();
+    await pause.click();
+    await expect(page.getByRole("button", { name: "Ver animación" })).toBeVisible();
+    await expect(page.getByText("Marcas y cifras de ejemplo").first()).toBeVisible();
+    const calm = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await calm.goto("/");
+    await expect(calm.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await calm.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations === Infinity).length)).toBe(0);
+    await calm.context().close();
+  });
+
   test("WEB-11 muestra los precios definidos: S/ 99, S/ 299 y S/ 599, y la marca adicional a S/ 20", async ({ page }) => {
     await page.goto("/precios");
     const cards = page.locator(".pp");
