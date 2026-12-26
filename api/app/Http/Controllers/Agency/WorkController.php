@@ -99,7 +99,8 @@ final class WorkController extends Controller
         $this->need('brands.view');
         $q = $request->validate(['brand_id' => ['nullable', 'uuid'], 'kind' => ['nullable', 'in:image,video'], 'q' => ['nullable', 'string', 'max:80']]);
         [$where, $args] = $this->access()->brandFilter('ma.brand_id');
-        $sql = "SELECT ma.id, ma.brand_id, b.name AS brand_name, ma.name, ma.kind, ma.source, ma.width, ma.height, ma.created_at, f.size_bytes, f.mime_type
+        $sql = "SELECT ma.id, ma.brand_id, b.name AS brand_name, ma.name, ma.kind, ma.source, ma.width, ma.height, ma.created_at, f.size_bytes, f.mime_type,
+              (SELECT count(*) FROM content_item_media cim JOIN content_items ci ON ci.id = cim.content_item_id AND ci.deleted_at IS NULL WHERE cim.media_asset_id = ma.id)::int AS used_in
             FROM media_assets ma JOIN brands b ON b.id = ma.brand_id JOIN files f ON f.id = ma.file_id WHERE ma.deleted_at IS NULL AND $where";
         foreach (['brand_id' => 'ma.brand_id = ?', 'kind' => 'ma.kind = ?'] as $k => $c) {
             if (! empty($q[$k])) {

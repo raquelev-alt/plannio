@@ -50,8 +50,10 @@ final class CalendarController extends Controller
             $args[] = $q['brand_id'];
         }
 
-        return response()->json(['data' => DB::select("SELECT cp.id, cp.brand_id, b.name AS brand_name, cp.name, cp.starts_on, cp.ends_on, cp.color, cp.status
-            FROM campaigns cp JOIN brands b ON b.id = cp.brand_id WHERE b.deleted_at IS NULL AND $where ORDER BY cp.starts_on DESC, cp.name", $args)]);
+        return response()->json(['data' => DB::select("SELECT cp.id, cp.brand_id, b.name AS brand_name, cp.name, cp.objective, cp.starts_on, cp.ends_on, cp.color, cp.status,
+              count(ci.id)::int AS items, (count(ci.id) FILTER (WHERE ci.status = 'published'))::int AS published, (count(ci.id) FILTER (WHERE ci.status = 'scheduled'))::int AS scheduled,
+              (count(ci.id) FILTER (WHERE ci.status IN ('pending_approval','changes_requested')))::int AS waiting
+            FROM campaigns cp JOIN brands b ON b.id = cp.brand_id LEFT JOIN campaign_items x ON x.campaign_id = cp.id LEFT JOIN content_items ci ON ci.id = x.content_item_id AND ci.deleted_at IS NULL WHERE b.deleted_at IS NULL AND $where GROUP BY cp.id, b.name ORDER BY cp.starts_on DESC, cp.name", $args)]);
     }
 
     /** Alta rápida desde el editor; la pantalla completa de campañas es CRE-06. */
@@ -66,6 +68,22 @@ final class CalendarController extends Controller
         Audit::log('campaign.created', 'campaign', $row->id, null, ['name' => $row->name]);
 
         return response()->json($row, 201);
+    }
+
+    public function updateCampaign(Request $request, string $campaign): JsonResponse
+    {
+        $this->need('content.create');
+        $before = DB::selectOne('SELECT id, brand_id, name, status FROM campaigns WHERE id = ?', [self::uuidOr404($campaign)]);
+        abort_if($before === null, 404, 'No encontramos esta campaña.');
+        $this->needBrand('content.create', $before->brand_id, 'work');
+        $d = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'objective' => ['nullable', 'string', 'max:300'], 'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'], 'color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'status' => ['required', 'in:planned,active,finished']],
+            ['ends_on.after_or_equal' => 'La campaña no puede terminar antes de empezar.', 'name.required' => 'Ponle un nombre a la campaña.']);
+        $row = DB::selectOne('UPDATE campaigns SET name = ?, objective = ?, starts_on = ?::date, ends_on = ?::date, color = ?, status = ?, updated_at = now() WHERE id = ?
+            RETURNING id, brand_id, name, objective, starts_on, ends_on, color, status', [$d['name'], $d['objective'] ?? null, $d['starts_on'], $d['ends_on'], $d['color'] ?? null, $d['status'], $before->id]);
+        Audit::log('campaign.updated', 'campaign', $row->id, ['name' => $before->name, 'status' => $before->status], ['name' => $row->name, 'status' => $row->status]);
+
+        return response()->json($row);
     }
 
     /** Horas con más actividad de la audiencia, sumando las redes de la marca. */

@@ -4,6 +4,7 @@ use App\Http\Controllers\Agency\BrandController;
 use App\Http\Controllers\Agency\CalendarController;
 use App\Http\Controllers\Agency\ConnectionController;
 use App\Http\Controllers\Agency\ContentController;
+use App\Http\Controllers\Agency\InboxController;
 use App\Http\Controllers\Agency\InsightController;
 use App\Http\Controllers\Agency\SettingsController;
 use App\Http\Controllers\Agency\TeamController;
@@ -69,6 +70,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // ------------------------------------------------------------ Agencia y portal (con agencia fijada y RLS)
     Route::middleware('tenant')->group(function () {
         Route::get('summary', [InsightController::class, 'summary']);
+        Route::get('reports/overview', [InsightController::class, 'report']);
+        Route::get('inbox', [InboxController::class, 'index']);
+        Route::get('inbox/{thread}', [InboxController::class, 'show']);
+        Route::put('inbox/{thread}', [InboxController::class, 'update']);
+        Route::post('inbox/{thread}/reply', [InboxController::class, 'reply']);
         Route::get('glossary', [InsightController::class, 'glossary']);
         Route::get('search', [WorkController::class, 'search']);
         Route::get('notifications', [WorkController::class, 'notifications']);
@@ -105,6 +111,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('calendar/dates', [CalendarController::class, 'dates']);
         Route::get('campaigns', [CalendarController::class, 'campaigns']);
         Route::post('campaigns', [CalendarController::class, 'storeCampaign']);
+        Route::put('campaigns/{campaign}', [CalendarController::class, 'updateCampaign']);
         Route::get('brands/{brand}/best-times', [CalendarController::class, 'bestTimes']);
         Route::post('content/adapt', [CalendarController::class, 'adapt']);
         Route::post('content/import/preview', [CalendarController::class, 'previewImport']);

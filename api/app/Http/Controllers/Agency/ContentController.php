@@ -465,11 +465,14 @@ final class ContentController extends Controller
         [$where, $args] = $this->access()->brandFilter('ci.brand_id');
         $rows = DB::select("SELECT ar.id AS approval_id, ci.id, ci.brand_id, b.name AS brand_name, b.color AS brand_color, ci.title, ci.base_text, ar.requested_at,
               (SELECT min(cv.scheduled_at) FROM content_variants cv WHERE cv.content_item_id = ci.id) AS scheduled_at,
-              (SELECT coalesce(json_agg(DISTINCT cv.platform_code), '[]'::json) FROM content_variants cv WHERE cv.content_item_id = ci.id) AS platforms
+              (SELECT coalesce(json_agg(DISTINCT cv.platform_code), '[]'::json) FROM content_variants cv WHERE cv.content_item_id = ci.id) AS platforms,
+              (SELECT coalesce(json_agg(json_build_object('id', ma.id, 'kind', ma.kind, 'name', ma.name) ORDER BY cim.position), '[]'::json)
+                 FROM content_item_media cim JOIN media_assets ma ON ma.id = cim.media_asset_id AND ma.deleted_at IS NULL WHERE cim.content_item_id = ci.id) AS media
             FROM approval_requests ar JOIN content_items ci ON ci.id = ar.content_item_id JOIN brands b ON b.id = ci.brand_id
             WHERE ar.status = 'pending' AND ci.deleted_at IS NULL AND $where ORDER BY ar.requested_at", $args);
         foreach ($rows as $r) {
             $r->platforms = json_decode($r->platforms);
+            $r->media = json_decode($r->media);
             $r->can_decide = Gate::allows('content.decide', [$r]);
         }
 
