@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Plat } from "@/components/ui";
+import { Icon, Plat } from "@/components/ui";
 import { dayLabel } from "@/lib/calendar";
 import { PLATFORM, initials } from "@/lib/format";
 import { CTAS, PRIVACY, textFor, whenFor, type Account, type Draft, type Media } from "./model";
@@ -63,17 +63,26 @@ export function Preview({ d, account, format, brand, device }: { d: Draft; accou
   );
 }
 
-/** Pestañas por red y elección de dispositivo. */
+/** Todas las redes apiladas, o una sola. Se elige celular o computadora. */
 export function PreviewPanel({ d, accounts, formats, brand, current, onCurrent, label }: { d: Draft; accounts: Account[]; formats: (a: Account) => { format: string; name: string }[]; brand: { name: string; color: string | null }; current: string; onCurrent: (id: string) => void; label: (a: Account) => string }) {
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
-  const a = accounts.find((x) => x.id === current) ?? accounts[0];
+  const shown = accounts.some((x) => x.id === current) ? accounts.filter((x) => x.id === current) : accounts;
   return (
-    <section className="panel" aria-label="Vista previa">
-      <div className="panel-h"><h2 className="grow">Vista previa</h2><div className="seg" role="group" aria-label="Dispositivo"><button type="button" aria-pressed={device === "mobile"} onClick={() => setDevice("mobile")}>Móvil</button><button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")}>Escritorio</button></div></div>
-      {!a ? <p className="muted">Elige al menos una red para ver la vista previa.</p> : (
+    <section className="pv" aria-label="Vista previa">
+      <header>
+        <h2>Vista previa</h2>
+        <div className="seg" role="group" aria-label="Dispositivo"><button type="button" aria-pressed={device === "mobile"} onClick={() => setDevice("mobile")}><Icon name="phone" size={16} />Móvil</button><button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")}><Icon name="screen" size={16} />Escritorio</button></div>
+      </header>
+      {accounts.length === 0 ? <p className="pv-none">Elige al menos una red para ver cómo quedará.</p> : (
         <>
-          <div className="tabs" role="group" aria-label="Red de la vista previa" style={{ marginBottom: 12 }}>{accounts.map((x) => <button type="button" key={x.id} aria-pressed={x.id === a.id} onClick={() => onCurrent(x.id)}><Plat code={x.platform_code} small /> {label(x)}</button>)}</div>
-          <Preview key={a.id + device} d={d} account={a} format={formats(a).find((f) => f.format === d.formats[a.id]) ?? formats(a)[0]!} brand={brand} device={device} />
+          {accounts.length > 1 && <div className="pv-nets" role="group" aria-label="Red de la vista previa"><button type="button" aria-pressed={shown.length > 1} onClick={() => onCurrent("")}>Todas</button>{accounts.map((x) => <button type="button" key={x.id} aria-pressed={shown.length === 1 && x.id === shown[0]!.id} onClick={() => onCurrent(x.id)} title={label(x)}><Plat code={x.platform_code} /></button>)}</div>}
+          <div className="pv-list">
+            {shown.map((a) => {
+              const f = formats(a).find((x) => x.format === d.formats[a.id]) ?? formats(a)[0]!;
+              return <article key={a.id + device}><h3><Plat code={a.platform_code} /><span>{label(a)}</span><small>{f.name}</small></h3><Preview d={d} account={a} format={f} brand={brand} device={device} /></article>;
+            })}
+          </div>
+          <p className="pv-foot">Las vistas previas son aproximadas: cada red puede mostrar pequeñas diferencias.</p>
         </>
       )}
     </section>

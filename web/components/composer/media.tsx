@@ -28,23 +28,25 @@ export function MediaPanel({ brand, media, canUpload, onChange }: { brand: strin
     if (input.current) input.current.value = "";
   }
   const swap = (i: number) => { const n = [...media]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; onChange(n); };
+  const [over, setOver] = useState(false);
   return (
-    <section className="panel">
-      <div className="panel-h"><h2 className="grow">Diseño</h2>{media.length > 0 && <small>{media.length} {media.length === 1 ? "archivo" : "archivos"}</small>}</div>
-      <div className="media">
-        {media.length === 0 ? <><div className="mthumb mt-none" aria-hidden="true"><Icon name="image" /></div><div className="media-t"><b>Sin diseño</b><small className="faint">Sube imágenes o videos, o elígelos de la biblioteca</small></div></> : (
-          <ol className="mt-list">{media.map((m, i) => (
-            <li key={m.id}><div className="mthumb"><Tile m={m} /></div><small title={m.name}>{m.name}</small>
-              <span className="mt-act">{i > 0 && <button type="button" onClick={() => swap(i)} aria-label={`Mover ${m.name} antes`}>‹</button>}<button type="button" onClick={() => onChange(media.filter((x) => x.id !== m.id))} aria-label={`Quitar ${m.name}`}><Icon name="x" size={14} /></button></span></li>
-          ))}</ol>
-        )}
-        <div className="toggles">
-          {canUpload && <label className="btn small">{busy ? "Subiendo…" : "Subir archivo"}<input ref={input} type="file" className="sr-only" multiple disabled={busy} accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" onChange={(e) => void upload(e.target.files)} /></label>}
-          <button type="button" className="btn small" onClick={() => setLib(true)}>Elegir de la biblioteca</button>
-          <button type="button" className="btn small" disabled title="Falta conectar la cuenta de Canva de la empresa">Importar desde Canva</button>
-        </div>
-      </div>
-      <p className="fhint" style={{ margin: "8px 0 0" }}>Canva estará disponible cuando la empresa entregue sus credenciales.</p>
+    <section className={"ed-card ed-media" + (over ? " over" : "")} aria-labelledby="ed-media-h"
+      onDragOver={(e) => { if (canUpload && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
+      onDrop={(e) => { if (!canUpload || !e.dataTransfer.files.length) return; e.preventDefault(); setOver(false); void upload(e.dataTransfer.files); }}>
+      <header><h3 id="ed-media-h">Imágenes y videos</h3>{media.length > 0 && <small>{media.length} {media.length === 1 ? "archivo" : "archivos"}</small>}</header>
+      {media.length > 0 && (
+        <ol className="mt-list">{media.map((m, i) => (
+          <li key={m.id}><div className="mthumb"><Tile m={m} /></div><small title={m.name}>{m.name}</small>
+            <button type="button" className="mt-x" onClick={() => onChange(media.filter((x) => x.id !== m.id))} aria-label={`Quitar ${m.name}`}><Icon name="x" size={14} /></button>
+            {i > 0 && <button type="button" className="mt-mv" onClick={() => swap(i)} aria-label={`Mover ${m.name} antes`}><Icon name="left" size={14} /></button>}</li>
+        ))}</ol>
+      )}
+      {canUpload && (
+        <label className="mt-drop"><Icon name={busy ? "refresh" : "image"} size={24} /><b>{busy ? "Subiendo…" : "Agregar imágenes o videos"}</b><small>o arrástralos y suéltalos aquí</small>
+          <input ref={input} type="file" className="sr-only" multiple disabled={busy} accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" onChange={(e) => void upload(e.target.files)} /></label>
+      )}
+      <button type="button" className="btn mt-lib" onClick={() => setLib(true)}><Icon name="book" size={16} />Elegir de la biblioteca</button>
       {lib && <Library brand={brand} media={media} onClose={() => setLib(false)} onPick={(m) => { onChange(m); setLib(false); }} />}
     </section>
   );

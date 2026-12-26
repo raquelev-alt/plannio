@@ -57,6 +57,11 @@ export function mediaWarnings(d: Draft, chosen: Account[], names: Record<string,
   return out;
 }
 
+/** Pasos del creador. Cada motivo de error sabe en qué paso se corrige. */
+export type Step = 1 | 2 | 3 | 4;
+export const STEPS: [Step, string][] = [[1, "Contenido"], [2, "Adaptar por red"], [3, "Programación"], [4, "Confirmación"]];
+export const stepOf = (why: string): Step => (/^(TikTok|El texto supera|Google)/.test(why) ? 2 : /fecha/i.test(why) ? 3 : 1);
+
 /** Primer motivo por el que no se puede guardar, programar o publicar; null si todo está listo. */
 export function problem(d: Draft, chosen: Account[], limits: Record<string, number | null>, names: Record<string, string>, tz: string): string | null {
   if (!d.text.trim() && d.media.length === 0 && !d.title.trim()) return "Agrega un diseño o un texto antes de guardar.";
