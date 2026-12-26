@@ -16,7 +16,7 @@ function thread(array $a, int $brand = 0, string $kind = 'comment', string $text
     return $id;
 }
 
-it('INB-01 la bandeja muestra solo las conversaciones de las marcas asignadas y nunca a los clientes', function () {
+it('INB-02 la bandeja muestra solo las conversaciones de las marcas asignadas y nunca a los clientes', function () {
     $a = agency();
     $b = agency();
     $one = thread($a, 0);
@@ -34,7 +34,7 @@ it('INB-01 la bandeja muestra solo las conversaciones de las marcas asignadas y 
     }
 });
 
-it('INB-01 filtra por estado, tipo, marca y texto, y cuenta las abiertas', function () {
+it('INB-02 filtra por estado, tipo, marca y texto, y cuenta las abiertas', function () {
     $a = agency();
     $one = thread($a, 0);
     $two = thread($a, 1, 'direct_message', 'Quiero una cotización');
@@ -88,11 +88,13 @@ it('REP-01 el reporte suma solo las marcas de cada persona, compara con el perio
         ->assertJsonCount(1, 'brands')->assertJsonPath('top_posts.0.title', 'Mucha')->assertJsonPath('top_posts.1.reach', 5);
     as_($a, 'admin')->getJson('/api/reports/overview?days=7')->assertJsonPath('totals.reach', 1100)->assertJsonCount(2, 'brands');
     as_($a, 'admin')->getJson('/api/reports/overview?days=7&brand_id='.$a['brands'][1])->assertJsonPath('totals.reach', 1000)->assertJsonCount(1, 'brands');
+    // El panel de la marca trae también el periodo anterior: con él se dibuja la comparación.
+    expect(array_column(as_($a, 'admin')->getJson("/api/brands/{$a['brands'][0]}/metrics?days=7")->assertOk()->json('series'), 'value'))->toEqual([50, 100]);
     as_($a, 'client_viewer')->getJson('/api/reports/overview?days=7&brand_id='.$a['brands'][1])->assertForbidden();
     as_($a, 'admin')->getJson('/api/reports/overview?days=5')->assertUnprocessable();
 });
 
-it('EQP-05 la campaña muestra su avance y se edita con permiso; otra agencia no la encuentra', function () {
+it('CRE-06 la campaña muestra su avance y se edita con permiso; otra agencia no la encuentra', function () {
     $a = agency();
     $b = agency();
     $id = as_($a, 'designer')->postJson('/api/campaigns', ['brand_id' => $a['brands'][0], 'name' => 'Navidad', 'starts_on' => '2026-12-01', 'ends_on' => '2026-12-31'])->json('id');
@@ -107,7 +109,7 @@ it('EQP-05 la campaña muestra su avance y se edita con permiso; otra agencia no
     as_($b, 'admin')->putJson("/api/campaigns/$id", $body)->assertNotFound();
 });
 
-it('BIB-01 la biblioteca dice en cuántas publicaciones se usa cada archivo y la aprobación trae su diseño', function () {
+it('MED-02 la biblioteca dice en cuántas publicaciones se usa cada archivo y la aprobación trae su diseño', function () {
     Storage::fake('local');
     $a = agency();
     $m = as_($a, 'designer')->post('/api/media', ['brand_id' => $a['brands'][0], 'file' => UploadedFile::fake()->image('f.png', 20, 20)], ['Accept' => 'application/json'])->json('id');
@@ -117,7 +119,7 @@ it('BIB-01 la biblioteca dice en cuántas publicaciones se usa cada archivo y la
     as_($a, 'client_approver')->getJson('/api/approvals')->assertOk()->assertJsonPath('data.0.media.0.id', $m);
 });
 
-it('INB-01 los datos de ejemplo de la bandeja se agregan una sola vez', function () {
+it('INB-02 los datos de ejemplo de la bandeja se agregan una sola vez', function () {
     Storage::fake((string) config('filesystems.default'));
     $n = fn () => row('SELECT (SELECT count(*) FROM inbox_threads) AS t, (SELECT count(*) FROM inbox_messages) AS m, (SELECT count(*) FROM media_assets) AS f');
     (new DemoModulesSeeder)->run();
@@ -125,4 +127,13 @@ it('INB-01 los datos de ejemplo de la bandeja se agregan una sola vez', function
     (new DemoModulesSeeder)->run();
     expect($n())->toEqual($once)->and($once->t)->toBeGreaterThan(5);
     TenantContext::run(Database\Seeders\DemoSeeder::TENANT, fn () => expect(DB::selectOne("SELECT count(*) AS n FROM inbox_messages WHERE direction = 'out' AND sent_by IS NULL")->n)->toBe(0));
+});
+
+it('USR-02 la lista del equipo dice quién recibe los reportes de cada marca, para no perderlo al editar permisos', function () {
+    $a = agency();
+    $id = $a['memberships']['client_viewer'];
+    $body = ['brands' => [['brand_id' => $a['brands'][0], 'access' => 'view', 'receives_reports' => true]]];
+    as_($a, 'admin')->putJson("/api/team/$id", $body)->assertOk();
+    $person = collect(as_($a, 'admin')->getJson('/api/team')->assertOk()->json('people'))->firstWhere('membership_id', $id);
+    expect($person['brands'])->toBe($body['brands']);
 });

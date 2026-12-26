@@ -43,14 +43,14 @@ final class InsightController extends Controller
             'demo_data' => (bool) config('plannio.force_fake_connectors')]);
     }
 
-    /** Panel de la marca: serie diaria por indicador común y desglose por red. */
+    /** Panel de la marca: serie diaria por indicador común (con el periodo anterior, para comparar) y desglose por red. */
     public function brand(Request $request, string $brand): JsonResponse
     {
         $this->needBrand('metrics.view', $brand);
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'in:7,14,30,90']])['days'] ?? 30);
         $series = DB::select("SELECT md.common_code, amd.metric_on, sum(amd.value)::float AS value
             FROM account_metrics_daily amd JOIN social_accounts sa ON sa.id = amd.social_account_id JOIN metric_definitions md ON md.code = amd.metric_code
-            WHERE sa.brand_id = ? AND sa.deleted_at IS NULL AND amd.metric_on >= current_date - ?::int AND md.common_code IN ('reach','interactions','followers','clicks')
+            WHERE sa.brand_id = ? AND sa.deleted_at IS NULL AND amd.metric_on >= current_date - (?::int * 2) AND md.common_code IN ('reach','interactions','followers','clicks')
             GROUP BY md.common_code, amd.metric_on ORDER BY amd.metric_on", [$brand, $days]);
         $byPlatform = DB::select("SELECT sa.platform_code, md.common_code,
               CASE WHEN md.common_code = 'followers' THEN max(amd.value) ELSE sum(amd.value) END::float AS value

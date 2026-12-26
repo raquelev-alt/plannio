@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * INB-01..03 · Bandeja unificada: comentarios, mensajes y reseñas de las marcas a las que accede la persona.
+ * INB-02 e INB-03 · Bandeja unificada: comentarios, mensajes y reseñas de las marcas a las que accede la persona.
  * Es una herramienta del equipo: exige «content.create», que los usuarios de clientes no tienen.
  * El envío a las redes necesita permisos que cada plataforma aún debe aprobar. Con los conectores de prueba, la respuesta
  * se guarda y se rotula DEMO; sin ellos se rechaza, para no dar por enviado algo que el contacto nunca recibió.

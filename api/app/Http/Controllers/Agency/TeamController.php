@@ -17,7 +17,7 @@ final class TeamController extends Controller
     public function index(): JsonResponse
     {
         $this->need('users.manage');
-        $people = DB::select('SELECT p.*, (SELECT coalesce(json_agg(json_build_object(\'brand_id\', bm.brand_id, \'access\', bm.access)), \'[]\'::json)
+        $people = DB::select('SELECT p.*, (SELECT coalesce(json_agg(json_build_object(\'brand_id\', bm.brand_id, \'access\', bm.access, \'receives_reports\', bm.receives_reports)), \'[]\'::json)
             FROM brand_members bm WHERE bm.membership_id = p.membership_id) AS brands FROM tenant_people() p ORDER BY p.audience, p.name');
         foreach ($people as $p) {
             $p->brands = json_decode($p->brands);

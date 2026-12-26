@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Datos de ejemplo de la bandeja (INB-01) y diseños para la biblioteca (BIB-01). Personas y mensajes inventados.
+ * Datos de ejemplo de la bandeja (INB-02) y diseños para la biblioteca (MED-02). Personas y mensajes inventados.
  * Solo agrega: no cambia ni borra lo que ya existe. Idempotente: si la primera conversación de ejemplo ya está, no hace nada.
  */
 final class DemoModulesSeeder extends Seeder
