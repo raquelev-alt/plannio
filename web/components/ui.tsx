@@ -1,14 +1,18 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ApiError, api } from "@/lib/api";
 import { STATUS, PLATFORM } from "@/lib/format";
+import { NetLogo, hasLogo } from "./net-logo";
 
 const PATHS: Record<string, string> = {
   check: "M20 6 9 17l-5-5", plus: "M12 5v14M5 12h14", x: "M18 6 6 18M6 6l12 12", grid: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
   cal: "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18", edit: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   store: "M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6", image: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M21 15l-5-5L5 21",
+  trash: "M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6", copy: "M9 9h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
+  send: "M22 2 11 13M22 2l-7 20-4-9-9-4z", upload: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12", clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2", play: "M8 5v14l11-7z", repeat: "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3",
+  filter: "M3 5h18M6 12h12M10 19h4", undo: "M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 8",
   refresh: "M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5", plug: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10", gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1",
   card: "M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20", file: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8",
@@ -40,6 +44,9 @@ export function Pill({ status, label }: { status: string; label?: string }) {
 
 export function Plat({ code, small }: { code: string; small?: boolean }) {
   const [abbr, color, name] = PLATFORM[code] ?? [code.slice(0, 2).toUpperCase(), "#475569", code];
+  if (hasLogo(code)) {
+    return <span className={"plat plat-logo" + (small ? " sm" : "")} title={name}><NetLogo code={code} size={small ? 16 : 20} /><span className="sr-only">{name}</span></span>;
+  }
   return (
     <span className={"plat" + (small ? " sm" : "")} style={{ background: color }} title={name}>
       <span aria-hidden="true">{abbr}</span>
@@ -107,15 +114,16 @@ export function NoPermission() {
 }
 
 /** Carga de datos con los tres estados. El 403 se muestra como «sin permiso», no como error. */
+/** `from` dice de qué dirección son los datos: al cambiar de dirección se siguen viendo los anteriores hasta que llegan los nuevos. */
 export function useApi<T>(path: string | null) {
-  const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean }>({ loading: path !== null });
+  const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean; from?: string }>({ loading: path !== null });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (path === null) return;
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: undefined }));
     api<T>(path)
-      .then((data) => alive && setState({ data, loading: false }))
+      .then((data) => alive && setState({ data, loading: false, from: path }))
       .catch((e) => alive && setState({ error: e instanceof ApiError ? e : new ApiError(0, "Ocurrió un error."), loading: false }));
     return () => { alive = false; };
   }, [path, tick]);
@@ -131,28 +139,39 @@ export function Load<T>({ q, children, empty }: { q: ReturnType<typeof useApi<T>
   return <>{e ?? children(q.data)}</>;
 }
 
-// ---- Ventana (modal) con foco atrapado y cierre con Escape (CAL-03) ---------------------------------------
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const id = useId();
+// ---- Ventanas (modal y panel lateral) con foco atrapado y cierre con Escape (CAL-03) -----------------------
+// Puede haber una sobre otra (confirmar encima del panel): solo la de arriba responde al teclado.
+const stack: symbol[] = [];
+export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => void) {
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
   useEffect(() => {
+    const me = Symbol("dialog");
+    stack.push(me);
     const prev = document.activeElement as HTMLElement | null;
     const box = ref.current!;
-    const focusables = () => Array.from(box.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    const focusables = () => Array.from(box.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
     (focusables().find((el) => !el.hasAttribute("data-close")) ?? focusables()[0])?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (stack[stack.length - 1] !== me) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close.current(); }
       if (e.key === "Tab") {
         const f = focusables();
         if (f.length === 0) return;
-        const first = f[0]!, last = f[f.length - 1]!;
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        const first = f[0]!, last = f[f.length - 1]!, inside = box.contains(document.activeElement);
+        if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); prev?.focus(); };
-  }, [onClose]);
+    return () => { document.removeEventListener("keydown", onKey); stack.splice(stack.indexOf(me), 1); prev?.focus(); };
+  }, [ref]);
+}
+
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useDialog(ref, onClose);
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={id} ref={ref} style={wide ? { width: "min(760px,100%)" } : undefined}>
@@ -167,13 +186,14 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 }
 
 // ---- Avisos con «Deshacer» ----------------------------------------------------------------------------------
-type Toast = { id: number; text: string; undo?: () => void; bad?: boolean };
-const ToastCtx = createContext<(text: string, opts?: { undo?: () => void; bad?: boolean }) => void>(() => {});
+type ToastOpts = { undo?: () => void; undoLabel?: string; bad?: boolean };
+type Toast = { id: number; text: string } & ToastOpts;
+const ToastCtx = createContext<(text: string, opts?: ToastOpts) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
-  const push = useCallback((text: string, opts?: { undo?: () => void; bad?: boolean }) => {
+  const push = useCallback((text: string, opts?: ToastOpts) => {
     const id = Date.now();
     setToast({ id, text, ...opts });
     setTimeout(() => setToast((t) => (t?.id === id ? null : t)), opts?.undo ? 7000 : 3500);
@@ -185,11 +205,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div className="toast toast-undo" style={toast.bad ? { background: "#B91C1C" } : undefined}>
             <span>{toast.text}</span>
-            {toast.undo && <button className="btn small" onClick={() => { toast.undo!(); setToast(null); }}>Deshacer</button>}
+            {toast.undo && <button className="btn small" onClick={() => { const fn = toast.undo!; setToast(null); fn(); }}>{toast.undoLabel ?? "Deshacer"}</button>}
           </div>
         )}
       </div>
     </ToastCtx.Provider>
+  );
+}
+
+/** Confirmación antes de una acción que quita algo del calendario o la publica. */
+export function Confirm({ title, text, action, danger, busy, onConfirm, onClose }: { title: string; text: string; action: string; danger?: boolean; busy?: boolean; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Modal title={title} onClose={onClose}>
+      <p className="muted" style={{ margin: 0 }}>{text}</p>
+      <div className="actions"><button className="btn" onClick={onClose}>Volver</button><button className={"btn " + (danger ? "danger" : "primary")} disabled={busy} onClick={onConfirm}>{action}</button></div>
+    </Modal>
   );
 }
 

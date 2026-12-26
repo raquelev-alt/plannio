@@ -82,8 +82,8 @@ test.describe("Agencia", () => {
     await login(page, "disenador" + D);
     await page.goto("/app/publicar");
     await settle(page);
-    await page.getByLabel("Título interno").fill(title);
-    await page.getByLabel("Texto").fill("Texto de la publicación de prueba.");
+    await page.getByLabel("Título interno (opcional)").fill(title);
+    await page.getByLabel("Texto de la publicación").fill("Texto de la publicación de prueba.");
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page).toHaveURL(/\/app\/calendario/);
     await page.getByRole("button", { name: "Lista" }).click();
@@ -92,9 +92,12 @@ test.describe("Agencia", () => {
     await expect(dialog).toContainText(title);
     await expect(dialog.getByRole("button", { name: "Cerrar" })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancelar publicación" }).click();
+    await page.getByRole("button", { name: "Sí, cancelar" }).click();
     await expect(page.getByText("Publicación cancelada")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Deshacer" }).click();
-    await page.keyboard.press("Escape");                       // el modal se cierra con Escape
+    await page.getByRole("button", { name: "Abrir " + title }).click();
+    await page.keyboard.press("Escape");                       // el panel se cierra con Escape
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 

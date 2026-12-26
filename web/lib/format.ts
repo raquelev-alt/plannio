@@ -36,7 +36,7 @@ export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slic
 
 export const STATUS: Record<string, [string, string]> = {
   draft: ["Borrador", "neutral"], pending_approval: ["En aprobación", "warn"], changes_requested: ["Cambios pedidos", "warn"], scheduled: ["Programado", "good"],
-  publishing: ["Publicando", "ink"], published: ["Publicado", "good"], partially_published: ["Publicado en parte", "warn"], failed: ["Falló", "bad"], cancelled: ["Cancelado", "neutral"],
+  publishing: ["Publicando", "ink"], published: ["Publicado", "ink"], partially_published: ["Publicado en parte", "warn"], failed: ["Falló", "bad"], cancelled: ["Cancelado", "neutral"],
   retrying: ["Reintentando", "warn"], connected: ["Conectada", "good"], expiring: ["Por vencer", "warn"], expired: ["Vencida", "bad"], revoked: ["Desconectada", "neutral"],
   error: ["Con error", "bad"], pending: ["Pendiente", "warn"], active: ["Activa", "good"], trial: ["En prueba", "ink"], trialing: ["En prueba", "ink"], past_due: ["Pago vencido", "warn"],
   suspended: ["Suspendida", "bad"], invited: ["Invitado", "warn"], disabled: ["Desactivado", "neutral"], answered: ["Respondida", "good"], sent: ["Enviado", "good"],

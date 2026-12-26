@@ -1,59 +1,197 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { Reschedule } from "./calendar/reschedule";
+import { Thumb } from "./calendar/card";
 import { useSession } from "./session";
-import { DemoFlag, Load, Modal, Pill, Plat, useAction, useApi } from "./ui";
+import { Confirm, DemoFlag, ErrorState, Icon, Modal, NoPermission, Pill, Plat, Skeleton, useAction, useApi, useDialog, useToast } from "./ui";
 import { api } from "@/lib/api";
-import { dateTime } from "@/lib/format";
+import { dayLabel, type Can, type Item } from "@/lib/calendar";
+import { PLATFORM, compact, dateTime, dayKey, initials, num, time } from "@/lib/format";
+import { useLive } from "@/lib/use-live";
 
+export type Variant = {
+  id: string; social_account_id: string; platform_code: string; format: string; format_name: string; text_override: string | null; cta_type: string | null; cta_url: string | null; scheduled_at: string | null; status: string; attempts: number; max_attempts: number;
+  next_retry_at: string | null; published_at: string | null; last_error: string | null; account_name: string; permalink: string | null; is_demo: boolean;
+  tiktok: null | { privacy_level: string; allow_comment: boolean; allow_duet: boolean; allow_stitch: boolean; commercial_your_brand: boolean; commercial_branded_content: boolean; consent: boolean };
+};
 export type Detail = {
-  id: string; brand_id: string; title: string; base_text: string; status: string; approval_required: boolean; ai_generated: boolean; lock_version: number;
-  variants: { id: string; platform_code: string; format: string; scheduled_at: string | null; status: string; attempts: number; last_error: string | null; account_name: string; is_demo: boolean }[];
-  approval: null | { status: string; decided_by_name: string | null };
-  comments: { id: string; body: string; created_at: string; author: string; audience: string }[];
+  id: string; brand_id: string; brand_name: string; brand_color: string | null; client_name: string | null; timezone: string; title: string; base_text: string; first_comment: string | null; status: string; approval_required: boolean; ai_generated: boolean;
+  same_schedule: boolean; commercial_date_id: string | null; lock_version: number; can: Can; campaign: { id: string; name: string } | null; recurrence: { frequency: "weekly" | "monthly"; until_on: string | null } | null; variants: Variant[];
+  media: { id: string; name: string; kind: "image" | "video" }[]; approval: null | { status: string; requested_at: string; decided_at: string | null; decided_by_name: string | null; reminded: boolean };
+  comments: { id: string; body: string; created_at: string; author: string; audience: string }[]; history: { action: string; at: string; actor: string | null; detail: { from: string | null; to: string | null; platform: string | null } }[];
+  results: null | { totals: Record<"reach" | "interactions" | "clicks" | "saves", number | null>; updated_on: string; demo: boolean }; attempts?: { content_variant_id: string; platform_code: string; attempt_no: number; outcome: string; error_message: string | null; attempted_at: string }[];
 };
 
-/** PUB-05 y APR-01/02 · Detalle de una publicación con sus acciones según el rol. */
-export function ContentDetail({ id, onClose, onChange }: { id: string; onClose: () => void; onChange: () => void }) {
-  const { can, me } = useSession();
-  const q = useApi<Detail>("/content/" + id);
+const EVENTS: Record<string, string> = {
+  "content.created": "Creada", "content.imported": "Importada desde un archivo", "content.updated": "Editada", "content.moved": "Reprogramada", "content.scheduled": "Programada", "content.published_now": "Enviada a publicar", "content.cancelled": "Cancelada", "content.deleted": "Eliminada",
+  "content.restored": "Recuperada", "content.duplicated": "Creada como copia", "content.recurred": "Creada por la repetición", "content.approval_requested": "Enviada a aprobación del cliente", "content.approval_reminded": "Recordatorio enviado al cliente", "content.approved": "Aprobada", "content.changes_requested": "Pidió cambios",
+};
+const VST: Record<string, string> = { draft: "Borrador", scheduled: "Programada", published: "Publicada", publishing: "Publicando", retrying: "Reintentando", failed: "Falló", cancelled: "Cancelada" };
+const ago = (at: string) => { const d = Math.floor((Date.now() - new Date(at).getTime()) / 86_400_000); return d <= 0 ? "hoy" : d === 1 ? "desde ayer" : `desde hace ${d} días`; };
+
+/** PUB-05, APR-01/02 · Panel lateral con toda la información de una publicación y las acciones que permite el rol. */
+export function ContentDetail({ id, onClose, onChange, onOpen }: { id: string; onClose: () => void; onChange: () => void; onOpen?: (id: string) => void }) {
+  const ref = useRef<HTMLElement>(null);
+  useDialog(ref, onClose);
+  const q = useLive<Detail>("/content/" + id);
+  return (
+    <>
+      <div className="dw-scrim" onClick={onClose} />
+      <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="dw-t" ref={ref}>
+        {q.data?.id === id ? <Body key={id} d={q.data} reload={() => { void q.reload(); onChange(); }} onChange={onChange} onClose={onClose} onOpen={onOpen} /> : (
+          <><header className="dw-h"><h2 className="grow" id="dw-t">Detalle de la publicación</h2><button className="iconbtn" data-close onClick={onClose} aria-label="Cerrar"><Icon name="x" /></button></header>
+            <div className="dw-body">{q.error ? (q.error.status === 403 ? <NoPermission /> : <ErrorState message={q.error.message} onRetry={q.reload} />) : <Skeleton />}</div></>
+        )}
+      </aside>
+    </>
+  );
+}
+
+function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () => void; onChange: () => void; onClose: () => void; onOpen?: (id: string) => void }) {
+  const { me } = useSession();
+  const toast = useToast();
   const { run, busy } = useAction();
-  const [comment, setComment] = useState("");
-  const [asking, setAsking] = useState(false);
   const client = me.current?.audience === "client";
-  const act = (path: string, ok: string, body?: unknown, undo?: () => void) => run(() => api(`/content/${id}/${path}`, { method: "POST", body }).then(() => { q.reload(); onChange(); }), ok, undo);
+  const [ask, setAsk] = useState<null | "cancel" | "delete" | "now" | "move" | "brands">(null);
+  const [changes, setChanges] = useState<string | null>(null);
+  const [comment, setComment] = useState("");
+  const post = (path: string, body?: unknown) => api<Record<string, never>>(`/content/${d.id}/${path}`, { method: "POST", body });
+  const act = (path: string, ok: string, body?: unknown, undo?: () => void) => run(() => post(path, body).then(reload), ok, undo);
+  const first = d.variants.map((v) => v.scheduled_at).filter(Boolean).sort()[0] ?? null;
+  const times = new Set(d.variants.map((v) => v.scheduled_at));
+  const media = d.media[0];
+  const text = d.variants.filter((v) => v.text_override !== null && v.text_override !== d.base_text);
+  const undo = () => { void post("restore").then(onChange).catch(() => toast("No pudimos deshacer. Inténtalo desde el filtro Cancelado.", { bad: true })); };
+
+  // Al cancelar o eliminar se cierra el panel y «Deshacer» devuelve el estado anterior.
+  const remove = (how: "cancel" | "delete") => run(() => (how === "cancel" ? post("cancel") : api(`/content/${d.id}`, { method: "DELETE" })).then(() => { onChange(); onClose(); }), how === "cancel" ? "Publicación cancelada" : "Publicación eliminada", undo);
+  const duplicate = () => run(async () => {
+    const r = await api<{ ids: string[] }>(`/content/${d.id}/duplicate`, { method: "POST" });
+    const copy = await api<Detail>("/content/" + r.ids[0]);
+    onChange();
+    const at = copy.variants.map((v) => v.scheduled_at).filter(Boolean).sort()[0];
+    toast(at ? `Copia creada como borrador para el ${dayLabel(dayKey(at, d.timezone))}` : "Copia creada como borrador", onOpen ? { undo: () => onOpen(r.ids[0]!), undoLabel: "Abrir copia" } : undefined);
+  });
 
   return (
-    <Modal title="Detalle de la publicación" onClose={onClose} wide>
-      <Load q={q}>
-        {(d) => {
-          const editable = ["draft", "changes_requested"].includes(d.status);
-          const pending = d.status === "pending_approval";
-          const canDecide = pending && can("content.approve") && (client ? me.current!.brand_access[d.brand_id] === "approve" : true);
-          return (
-            <div className="stack">
-              <div className="row-actions"><h3 className="grow" style={{ margin: 0 }}>{d.title}</h3><Pill status={d.status} />{d.ai_generated && <span className="pill ink">IA</span>}</div>
-              <p style={{ whiteSpace: "pre-wrap", margin: 0, overflowWrap: "anywhere" }}>{d.base_text || <span className="muted">Sin texto.</span>}</p>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="Redes de la publicación">
-                <table><thead><tr><th>Red</th><th>Cuenta</th><th>Fecha</th><th>Estado</th></tr></thead>
-                  <tbody>{d.variants.map((v) => <tr key={v.id}><td><Plat code={v.platform_code} small /></td><td>{v.account_name}</td><td className="num">{dateTime(v.scheduled_at)}</td><td><Pill status={v.status} /> {v.is_demo && <DemoFlag>DEMO · simulada</DemoFlag>}{v.last_error && !client ? <><br /><small className="muted">{v.last_error}</small></> : null}</td></tr>)}</tbody></table>
-              </div>
-              {d.comments.length > 0 && <div className="thread">{d.comments.map((c) => <div className="cm" key={c.id}><div><b>{c.author}</b> <small className="faint">{c.audience === "client" ? "Cliente" : "Agencia"} · {dateTime(c.created_at)}</small><p>{c.body}</p></div></div>)}</div>}
-              {asking && (
-                <div className="field"><label htmlFor="cd-c">¿Qué debe cambiar la agencia?</label><textarea className="input" id="cd-c" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} />
-                  <div className="row-actions"><button className="btn" onClick={() => setAsking(false)}>Cancelar</button><button className="btn primary" disabled={busy || comment.trim().length < 3} onClick={() => act("request-changes", "Pediste cambios a la agencia", { comment: comment.trim() }).then((ok) => ok && setAsking(false))}>Enviar pedido de cambios</button></div></div>
-              )}
-              <div className="row-actions">
-                {canDecide && !asking && <><button className="btn primary" disabled={busy} onClick={() => act("approve", "Publicación aprobada")}>Aprobar</button><button className="btn" onClick={() => setAsking(true)}>Pedir cambios</button></>}
-                {!client && editable && can("content.create") && <button className="btn soft" disabled={busy} onClick={() => act("request-approval", "Enviada al cliente para aprobación")}>Enviar a aprobación</button>}
-                {!client && ["draft", "scheduled"].includes(d.status) && can("content.schedule") && <><button className="btn" disabled={busy} onClick={() => act("schedule", "Publicación programada")}>Programar</button><button className="btn" disabled={busy} onClick={() => run(() => api<{ message: string }>(`/content/${id}/publish-now`, { method: "POST" }).then(() => { q.reload(); onChange(); }), "Publicación enviada (revisa su estado)")}>Publicar ahora</button></>}
-                {!client && can("content.create") && <button className="btn" disabled={busy} onClick={() => act("duplicate", "Se creó una copia en borrador")}>Duplicar</button>}
-                {!client && can("content.schedule") && !["published", "publishing", "partially_published", "cancelled"].includes(d.status) && <button className="btn danger" disabled={busy} onClick={() => act("cancel", "Publicación cancelada", undefined, () => { void api(`/content/${id}/restore`, { method: "POST" }).then(() => { q.reload(); onChange(); }); })}>Cancelar publicación</button>}
-              </div>
-            </div>
-          );
-        }}
-      </Load>
+    <>
+      <header className="dw-h">
+        <div className="grow" style={{ minWidth: 0 }}><small className="faint"><i className="bdot" style={{ background: d.brand_color ?? "#3B5BFD" }} />{d.brand_name}{d.client_name && ` · ${d.client_name}`}</small><h2 id="dw-t">{d.title}</h2>
+          <div className="row-actions" style={{ marginTop: 6 }}><Pill status={d.status} />{d.campaign && <span className="pill neutral">{d.campaign.name}</span>}{d.recurrence && <span className="pill neutral"><Icon name="repeat" size={12} />{d.recurrence.frequency === "weekly" ? "Cada semana" : "Cada mes"}</span>}{d.ai_generated && <span className="pill ink">IA</span>}</div></div>
+        <button className="iconbtn" data-close onClick={onClose} aria-label="Cerrar"><Icon name="x" /></button>
+      </header>
+      <div className="dw-body">
+        {!client && (d.can.request_approval || d.can.schedule || d.can.move || d.can.restore) && (
+          <div className="row-actions dw-quick">
+            {d.can.request_approval && <button className="btn soft small" disabled={busy} onClick={() => act("request-approval", "Enviada al cliente para aprobación")}><Icon name="send" size={14} />Enviar a aprobación</button>}
+            {d.can.schedule && <button className="btn small" disabled={busy} onClick={() => act("schedule", "Publicación programada")}><Icon name="cal" size={14} />Programar</button>}
+            {d.can.schedule && <button className="btn small" disabled={busy} onClick={() => setAsk("now")}>Publicar ahora</button>}
+            {d.can.move && d.variants.length > 0 && <button className="btn small" disabled={busy} onClick={() => setAsk("move")}><Icon name="clock" size={14} />Reprogramar</button>}
+            {d.can.restore && <button className="btn small" disabled={busy} onClick={() => act("restore", "Publicación recuperada")}><Icon name="undo" size={14} />Recuperar</button>}
+          </div>
+        )}
+        {media ? (
+          <div className="dw-gallery">
+            {/* eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API con la sesión */}
+            <div className="dw-media">{media.kind === "video" ? <video src={`/api/media/${media.id}/file`} controls preload="metadata" aria-label={media.name} /> : <img src={`/api/media/${media.id}/file`} alt={media.name} />}</div>
+            {d.media.length > 1 && <div className="dw-more">{d.media.slice(1).map((m) => <span className="mthumb" key={m.id} title={m.name}><Thumb thumb={m as Item["thumb"]} color={d.brand_color} size={56} /></span>)}</div>}
+          </div>
+        ) : <p className="muted dw-nomedia"><Icon name="image" size={16} /> Sin diseño todavía.</p>}
+
+        <section className="dw-sec"><h3>Redes y horario</h3>
+          {d.variants.length === 0 && <p className="muted" style={{ margin: 0 }}>Aún no eliges ninguna red.</p>}
+          <div className="dw-vars">{d.variants.map((v) => (
+            <div className="dw-var" key={v.id}><Plat code={v.platform_code} /><div className="grow"><b>{v.account_name}</b><small>{v.format_name} · {v.scheduled_at ? dateTime(v.scheduled_at, d.timezone) : "sin fecha"}</small>
+              {v.status === "retrying" && v.next_retry_at && <small>Nuevo intento: {dateTime(v.next_retry_at, d.timezone)} ({v.attempts} de {v.max_attempts})</small>}
+              {v.last_error && !client && <small className="dw-err">{v.last_error}</small>}
+              {v.permalink && <small><a href={v.permalink} target="_blank" rel="noopener noreferrer">Ver en {PLATFORM[v.platform_code]?.[2]}</a></small>}
+              {v.is_demo && <DemoFlag>DEMO · simulada</DemoFlag>}</div><Pill status={v.status} label={v.status === "draft" && d.status === "pending_approval" ? "Esperando aprobación" : VST[v.status]} /></div>
+          ))}</div>
+          {d.variants.some((v) => ["failed", "retrying"].includes(v.status)) && !client && <p style={{ margin: "8px 0 0" }}><Link href="/app/cola">Ver la cola de reintentos</Link></p>}
+        </section>
+
+        <section className="dw-sec"><h3>Texto</h3><p className="dw-cap">{d.base_text || <span className="muted">Sin texto.</span>}</p>
+          {text.map((v) => <details className="dw-own" key={v.id}><summary><Plat code={v.platform_code} small /> Texto propio en {PLATFORM[v.platform_code]?.[2]}</summary><p className="dw-cap">{v.text_override}</p></details>)}
+          {d.first_comment && <p className="fhint">Primer comentario: {d.first_comment}</p>}
+        </section>
+
+        {["published", "partially_published"].includes(d.status) && (
+          <section className="dw-sec"><h3>Resultados</h3>
+            {d.results ? <><div className="dw-kpis">{([["Alcance", "reach"], ["Interacciones", "interactions"], ["Clics", "clicks"], ["Guardados", "saves"]] as const).map(([l, k]) => <div key={k}><small>{l}</small><b className="num" title={d.results!.totals[k] === null ? "La red no entrega este dato por publicación" : num(d.results!.totals[k])}>{d.results!.totals[k] === null ? "Sin dato" : compact(d.results!.totals[k])}</b></div>)}</div>
+              <p className="fhint">Datos al {dayLabel(d.results.updated_on)}. Los de Meta llegan con unas 24 h de retraso. {d.results.demo && <DemoFlag />}</p></> : <p className="muted" style={{ margin: 0 }}>Aún no hay métricas de esta publicación. Suelen llegar al día siguiente.</p>}
+          </section>
+        )}
+
+        <section className="dw-sec"><h3>Aprobación del cliente</h3>
+          {d.status === "pending_approval" && d.approval ? (
+            <div className="hint warn"><Icon name="clock" size={16} /><span>{client ? "Tu agencia espera tu respuesta" : "Esperando al cliente"} {ago(d.approval.requested_at)}. {!client && (d.approval.reminded ? <b>Recordatorio enviado</b> : d.can.remind && <button className="more" disabled={busy} onClick={() => act("remind", "Recordatorio enviado al cliente por correo")}>Enviar recordatorio</button>)}</span></div>
+          ) : d.approval?.status === "approved" ? <div className="hint good"><Icon name="check" size={16} /><span>Aprobada por {d.approval.decided_by_name}, {dateTime(d.approval.decided_at, d.timezone)}.</span></div>
+            : d.approval?.status === "changes_requested" ? <div className="hint warn"><Icon name="chat" size={16} /><span>{d.approval.decided_by_name} pidió cambios, {dateTime(d.approval.decided_at, d.timezone)}.</span></div>
+              : d.approval?.status === "cancelled" ? <p className="muted" style={{ margin: 0 }}>La publicación cambió después de pedir la aprobación. Vuelve a enviarla al cliente.</p>
+                : <p className="muted" style={{ margin: 0 }}>{d.approval_required ? "Requiere aprobación y aún no se envía al cliente." : "No requiere aprobación del cliente."}</p>}
+          {d.comments.length > 0 && <div className="thread" style={{ marginTop: 12 }}>{d.comments.map((c) => <div className="cm" key={c.id}><span className="u-av sm" aria-hidden="true">{initials(c.author)}</span><div><b>{c.author}</b> <small className="faint">{c.audience === "client" ? "Cliente" : "Agencia"} · {dateTime(c.created_at, d.timezone)}</small><p>{c.body}</p></div></div>)}</div>}
+          {d.approval && changes === null && (
+            <form className="dw-reply" onSubmit={(e) => { e.preventDefault(); void act("comments", "Comentario enviado", { body: comment.trim() }).then((ok) => ok && setComment("")); }}>
+              <input className="input" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={4000} placeholder={client ? "Escribe un comentario para tu agencia" : "Escribe un comentario para el cliente o el equipo"} aria-label="Comentario" /><button className="btn small" disabled={busy || !comment.trim()}><Icon name="send" size={14} />Enviar</button>
+            </form>
+          )}
+          {changes !== null && (
+            <div className="field" style={{ marginTop: 12 }}><label htmlFor="cd-c">¿Qué debe cambiar la agencia?</label><textarea className="input" id="cd-c" rows={3} value={changes} onChange={(e) => setChanges(e.target.value)} />
+              <div className="row-actions"><button className="btn" onClick={() => setChanges(null)}>Volver</button><button className="btn primary" disabled={busy || changes.trim().length < 3} onClick={() => act("request-changes", "Pediste cambios a la agencia", { comment: changes.trim() }).then((ok) => ok && setChanges(null))}>Enviar pedido de cambios</button></div></div>
+          )}
+        </section>
+
+        <section className="dw-sec"><h3>Historial</h3>
+          <ol className="tl">{d.history.map((h, i) => (
+            <li key={i}><b>{h.action === "variant.published" ? `Publicada en ${PLATFORM[h.detail.platform ?? ""]?.[2] ?? "la red"}` : EVENTS[h.action] ?? "Actualizada"}{h.action === "content.moved" && h.detail.to && ` para el ${dayLabel(dayKey(h.detail.to, d.timezone))}, ${time(h.detail.to, d.timezone)}`}{h.actor && ` por ${h.actor}`}</b><small>{dateTime(h.at, d.timezone)}</small></li>
+          ))}{d.history.length === 0 && <li><b>Sin movimientos registrados</b></li>}</ol>
+          {d.attempts && d.attempts.length > 0 && <details className="dw-own"><summary>Intentos de publicación ({d.attempts.length})</summary><ul className="dw-att">{d.attempts.map((a) => <li key={a.content_variant_id + a.attempt_no}><Plat code={a.platform_code} small /> Intento {a.attempt_no}, {dateTime(a.attempted_at, d.timezone)}: {a.outcome === "success" ? "publicado" : a.error_message ?? "falló"}</li>)}</ul></details>}
+        </section>
+      </div>
+
+      {client ? (d.can.decide && changes === null && (
+        <footer className="dw-f"><span className="grow" /><button className="btn" onClick={() => setChanges("")}>Pedir cambios</button><button className="btn primary" disabled={busy} onClick={() => act("approve", "Publicación aprobada")}>Aprobar</button></footer>
+      )) : (d.can.edit || d.can.cancel || d.can.delete || d.can.duplicate || d.can.decide) && (
+        <footer className="dw-f">
+          {d.can.cancel && <button className="btn danger-ghost" disabled={busy} onClick={() => setAsk("cancel")}><Icon name="x" size={16} />Cancelar<span className="sr-only"> publicación</span></button>}
+          {d.can.delete && <button className="btn danger-ghost" disabled={busy} onClick={() => setAsk("delete")}><Icon name="trash" size={16} />Eliminar</button>}
+          <span className="grow" />
+          {d.can.decide && <button className="btn" disabled={busy} onClick={() => act("approve", "Publicación aprobada")}><Icon name="check" size={16} />Aprobar</button>}
+          {d.can.duplicate && <button className="btn" disabled={busy} onClick={duplicate}><Icon name="copy" size={16} />Duplicar</button>}
+          {d.can.duplicate && <button className="btn" onClick={() => setAsk("brands")}><Icon name="copy" size={16} />A otras marcas</button>}
+          {d.can.edit && <Link className="btn primary" href={"/app/publicar?editar=" + d.id}><Icon name="edit" size={16} />Editar</Link>}
+        </footer>
+      )}
+      {ask === "cancel" && <Confirm title="¿Cancelar esta publicación?" text={`«${d.title}» no se publicará en ninguna red. Podrás deshacerlo durante unos segundos o recuperarla después con el filtro Cancelado.`} action="Sí, cancelar" danger busy={busy} onClose={() => setAsk(null)} onConfirm={() => remove("cancel")} />}
+      {ask === "delete" && <Confirm title="¿Eliminar esta publicación?" text={`«${d.title}» desaparecerá del calendario${d.recurrence ? " y dejará de repetirse" : ""}. Podrás deshacerlo durante unos segundos.`} action="Sí, eliminar" danger busy={busy} onClose={() => setAsk(null)} onConfirm={() => remove("delete")} />}
+      {ask === "now" && <Confirm title="¿Publicar ahora?" text={`«${d.title}» saldrá de inmediato en ${d.variants.length === 1 ? "1 red" : d.variants.length + " redes"}. Lo publicado no se puede deshacer desde Plannio.`} action="Publicar ahora" busy={busy} onClose={() => setAsk(null)} onConfirm={() => { void run(async () => { const r = await api<{ message: string }>(`/content/${d.id}/publish-now`, { method: "POST" }); toast(r.message); }).finally(() => { setAsk(null); reload(); }); }} />}
+      {ask === "move" && <Reschedule title={d.title} at={first} tz={d.timezone} several={times.size > 1} busy={busy} onClose={() => setAsk(null)} onSave={(at) => act("move", `Reprogramada para el ${dayLabel(dayKey(at, d.timezone))} a las ${time(at, d.timezone)}`, { scheduled_at: at }, first && new Date(first) > new Date() ? () => { void act("move", "Volvió a su fecha anterior", { scheduled_at: first }); } : undefined).then((ok) => ok && setAsk(null))} />}
+      {ask === "brands" && <CopyToBrands d={d} onClose={() => setAsk(null)} onDone={onChange} />}
+    </>
+  );
+}
+
+/** EQP-05 · Copiar a otras marcas con la misma fecha y texto. Se avisa qué redes no tiene conectadas cada una. */
+function CopyToBrands({ d, onClose, onDone }: { d: Detail; onClose: () => void; onDone: () => void }) {
+  const q = useApi<{ data: { id: string; name: string }[] }>("/brands");
+  const toast = useToast();
+  const { run, busy } = useAction();
+  const [sel, setSel] = useState<string[]>([]);
+  const others = q.data?.data.filter((b) => b.id !== d.brand_id) ?? [];
+  const go = () => run(async () => {
+    const r = await api<{ ids: string[]; skipped: { brand_name: string; platform: string }[] }>(`/content/${d.id}/duplicate`, { body: { brand_ids: sel } });
+    onDone(); onClose();
+    const skipped = r.skipped.map((s) => `${PLATFORM[s.platform]?.[2] ?? s.platform} en ${s.brand_name}`).join(", ");
+    toast(`Copiada como borrador en ${r.ids.length} ${r.ids.length === 1 ? "marca" : "marcas"}${skipped ? `. No están conectadas: ${skipped}` : ""}`);
+  });
+  return (
+    <Modal title="Duplicar a otras marcas" onClose={onClose}>
+      <p className="muted" style={{ margin: 0 }}>Se crea una copia como borrador en cada marca elegida, con la misma fecha y texto. Las redes que la marca no tenga conectadas se omiten.</p>
+      {q.data && others.length === 0 && <p className="notice">No tienes acceso a otras marcas.</p>}
+      <div className="chk-grid">{others.map((b) => <label className="check" key={b.id}><input type="checkbox" checked={sel.includes(b.id)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, b.id] : s.filter((x) => x !== b.id)))} /> {b.name}</label>)}</div>
+      <div className="actions"><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || sel.length === 0} onClick={go}>Duplicar</button></div>
     </Modal>
   );
 }
