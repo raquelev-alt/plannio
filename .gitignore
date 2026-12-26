@@ -1,0 +1,13 @@
+.env
+*.local
+node_modules/
+vendor/
+.next/
+playwright-report/
+test-results/
+api/storage/logs/*.log
+api/storage/framework/cache/data/*
+api/storage/framework/sessions/*
+api/storage/framework/views/*
+api/storage/app/private/*
+api/.phpunit.cache/

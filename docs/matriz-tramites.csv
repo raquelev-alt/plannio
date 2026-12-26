@@ -1,0 +1,68 @@
+﻿Clave Jira,Épica,Trámite,Prioridad,Estado,Nota
+TRA-BAS-01,,TRA-BAS-01 · Completar la ficha «Datos para formularios»,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-BAS-02,,TRA-BAS-02 · Reunir los documentos de la empresa en PDF,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-BAS-03,,TRA-BAS-03 · Crear los correos con dominio plannio.pe,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-BAS-04,,TRA-BAS-04 · Publicar la web pública de Plannio en plannio.pe,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-BAS-05,,TRA-BAS-05 · Publicar la versión de prueba con el usuario revisor,Highest,En desarrollo,Usuario revisor@plannio.pe creado sin contraseña en la agencia demo. Falta publicar la versión de prueba y que la empresa valide el buzón.
+TRA-BAS-06,,TRA-BAS-06 · Preparar el logo de Plannio de 1024 × 1024,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-BAS-07,,TRA-BAS-07 · Traducir al inglés las pantallas que aparecen en los videos,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-BAS-08,,TRA-BAS-08 · Crear las cuentas de prueba en cada red,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-DOM-01,,TRA-DOM-01 · Confirmar el registro de plannio.pe a nombre de la empresa,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-DOM-02,,TRA-DOM-02 · Configurar DNS y certificados,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-DOM-03,,TRA-DOM-03 · Autenticar plannio.pe en Elastic Email,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-DOM-04,,TRA-DOM-04 · Cambiar las direcciones de retorno al dominio final,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-DOM-05,,TRA-DOM-05 · Redirigir el dominio provisional,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-01,,"TRA-LEG-01 · Revisión legal de la política de privacidad, los términos y la página de eliminación",Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-02,,"TRA-LEG-02 · Publicar las páginas de privacidad, términos y eliminación de datos",Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-03,,TRA-LEG-03 · Definir los proveedores que tratan datos y sus países,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-04,,TRA-LEG-04 · Inscribir el banco de datos de usuarios de Plannio ante la Autoridad Nacional de Protección de Datos Personales,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-05,,TRA-LEG-05 · Modelo de acuerdo de encargo de tratamiento con las agencias,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-06,,TRA-LEG-06 · Confirmar que Anthropic y OpenAI no entrenan con los datos enviados,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-07,,TRA-LEG-07 · Procedimiento de incidentes de seguridad,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-08,,TRA-LEG-08 · Inscribir el banco de datos de interesados y suscriptores,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LEG-09,,TRA-LEG-09 · Revisar los consentimientos de marketing y el Libro de Reclamaciones virtual,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-01,,TRA-META-01 · Crear o revisar el portafolio comercial de la empresa,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-02,,TRA-META-02 · Enviar la verificación del negocio,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-07,,TRA-META-07 · Crear la app de Meta y configurarla,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-05,,TRA-META-05 · Hacer al menos una llamada exitosa por permiso,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-03,,TRA-META-03 · Grabar un video por permiso,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-04,,TRA-META-04 · Enviar la revisión de la app,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-08,,TRA-META-08 · Pasar Meta a producción en el panel Integraciones,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-06,,TRA-META-06 · Recibir el aviso automático de Meta cuando alguien quita el acceso,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-09,,TRA-META-09 · Etapa 2: nivel Full de la Marketing API y permiso ads_management,Low,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-11,,TRA-META-11 · Permisos de la bandeja de mensajes,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-META-10,,TRA-META-10 · Revisión anual de uso de datos,Low,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-01,,TRA-GOO-01 · Crear el proyecto de Google Cloud de Plannio con facturación activa,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-05,,TRA-GOO-05 · Confirmar la clasificación de cada permiso,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-02,,TRA-GOO-02 · Verificar el dominio y la marca de la app,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-04,,TRA-GOO-04 · Grabar el video de demostración de Google,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-03,,TRA-GOO-03 · Enviar la verificación de permisos sensibles,Highest,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-07,,TRA-GOO-07 · Crear la cuenta de administrador (MCC) de Google Ads,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-06,,TRA-GOO-06 · Habilitar la Google Ads API y pedir el nivel Basic,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-08,,TRA-GOO-08 · Pedir acceso a la API de Google Business Profile,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-09,,TRA-GOO-09 · Confirmar la cuota de Google Business,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-10,,TRA-GOO-10 · Pasar Google a producción en el panel Integraciones,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-11,,TRA-GOO-11 · Etapa 2: nivel Standard de Google Ads y funcionalidad mínima,Low,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-13,,TRA-GOO-13 · Agregar los permisos de Google Calendar para la agenda de demos,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-14,,TRA-GOO-14 · Search Console y Google Analytics de plannio.pe,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-GOO-12,,TRA-GOO-12 · YouTube: pedir más cuota cuando haga falta,Low,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-WA-01,,TRA-WA-01 · Conseguir un número dedicado para WhatsApp de Plannio,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-WA-02,,TRA-WA-02 · Crear la cuenta de WhatsApp Business (WABA) en el portafolio de Meta,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-WA-03,,TRA-WA-03 · Registrar el número y el nombre visible,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-WA-04,,TRA-WA-04 · Conectar la API de WhatsApp a Plannio,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-WA-05,,TRA-WA-05 · Enviar las plantillas a aprobación de Meta,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-WA-06,,TRA-WA-06 · Subir el límite de mensajes cuando haga falta,Low,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-SMS-01,,TRA-SMS-01 · Contratar el proveedor de SMS y registrar el remitente,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-SMS-02,,TRA-SMS-02 · Conectar el SMS a Plannio,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-TTK-01,,TRA-TTK-01 · Crear la app en TikTok for Developers,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-TTK-02,,TRA-TTK-02 · Grabar los videos de TikTok en el entorno de prueba,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-TTK-03,,TRA-TTK-03 · Enviar la revisión de la app de TikTok,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-TTK-04,,TRA-TTK-04 · Enviar la auditoría de publicación directa,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-TTK-05,,TRA-TTK-05 · Registrarse como desarrollador en TikTok API for Business,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LIN-01,,TRA-LIN-01 · Crear la página de LinkedIn de la empresa,High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LIN-02,,"TRA-LIN-02 · Solicitar la Community Management API, nivel Development",High,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LIN-04,,TRA-LIN-04 · Solicitar el nivel Standard,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-LIN-05,,TRA-LIN-05 · Etapa 2: Advertising API,Low,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-CAN-01,,TRA-CAN-01 · Crear la integración pública de Canva,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-CAN-02,,TRA-CAN-02 · Probar y enviar la integración a revisión,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.
+TRA-CAN-03,,TRA-CAN-03 · Pasar Canva a producción en el panel Integraciones,Medium,Bloqueado por empresa/API,Gestión de la empresa ante la plataforma o el estudio legal. No depende del código.

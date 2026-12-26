@@ -1,0 +1,35 @@
+# FUN-02 · Integración continua: lint, análisis estático, pruebas (API con PostgreSQL real), pruebas SQL, build y E2E con axe.
+# No se ha ejecutado todavía en GitHub: validar en el primer push.
+name: ci
+on: [push, pull_request]
+env:
+  PLANNIO_DEMO_PASSWORD: ${{ secrets.PLANNIO_DEMO_PASSWORD }}
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 20
+    env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: postgres }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "pdo_pgsql, sodium, intl, redis, pcntl", coverage: none }
+      - run: bash scripts/db-setup.sh plannio_ci --tests          # esquema + pruebas SQL de aislamiento, ampliación y acceso
+      - run: bash scripts/db-setup.sh plannio_test
+      - run: composer install --no-interaction --prefer-dist
+        working-directory: api
+      - run: composer lint && composer stan && composer test:kit && composer test
+        working-directory: api
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci && npm run lint && npm run typecheck && npm run build
+        working-directory: web
+  # Las pruebas E2E (npm run test:e2e) necesitan API + web + datos demo levantados: ver README, sección «Pruebas».

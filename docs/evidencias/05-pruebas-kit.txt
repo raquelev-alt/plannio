@@ -1,0 +1,45 @@
+  ✓ espera 1 min, 3, 9, 27, 81
+  ✓ tope de 2 horas
+  ✓ error temporal → reintenta en 60 s
+  ✓ la red pide esperar 300 s → respeta su espera
+  ✓ al 5.º intento → falla definitiva
+  ✓ acceso vencido → no reintenta y pide acción administrativa
+  ✓ error definitivo → no reintenta
+  ✓ integración sin configurar → no reintenta
+  ✓ variación aleatoria dentro de ±20 %
+Topes diarios por red
+  ✓ TikTok: la publicación 16 de la cuenta se frena
+  ✓ TikTok: otra cuenta sigue publicando
+  ✓ espera hasta el día siguiente (9 h)
+  ✓ YouTube: subida 101 del proyecto se frena
+Accesos que vencen (condicional administrativa)
+  ✓ vence en 47 días → conectada
+  ✓ vence en 3 días con renovación → intenta renovar sola, sin alerta
+  ✓ vence en 3 días sin renovación → condicional encendida
+  ✓ falló la renovación → condicional encendida
+  ✓ ya venció → expirada
+  ✓ el cliente revocó → acción administrativa
+Costo y cuota de IA (precios de prueba)
+  ✓ 1.940 tokens de entrada + 630 de salida = US$ 0,0153
+  ✓ modelo sin precio → error claro
+  ✓ 3 usados → queda 1
+  ✓ 4 usados → no puede
+  ✓ análisis automático del reporte no cuenta
+  ✓ se renueva el 1 del mes siguiente
+  ✓ IA de prueba devuelve análisis con tokens
+Conectores
+  ✓ modo prueba → conector falso
+  ✓ modo real → conector de Meta
+  ✓ .env fuerza datos de prueba
+  ✓ datos de prueba estables (4 métricas × 7 días)
+  ✓ simula 2 fallos temporales…
+  ✓ …y luego publica
+  ✓ GA4 no publica
+  ✓ TikTok privado queda marcado como privado
+  ✓ Google: URL con offline, consentimiento y dominio provisional
+  ✓ Meta sin versión de API → «falta configurar»
+  ✓ Meta con versión → URL con permisos separados por coma
+  ✓ Meta real aún no implementado → mensaje claro
+  ✓ Canva exige PKCE
+
+39 pruebas pasaron, 0 fallaron

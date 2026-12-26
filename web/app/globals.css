@@ -1,0 +1,63 @@
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "./prototipo.css";
+
+/* Complementos al CSS del prototipo v16 (única referencia visual). Solo lo que el prototipo resolvía con JavaScript. */
+:root { --fg-4: #64748B; }                       /* #94A3B8 nunca para texto: contraste insuficiente */
+body { overflow-x: clip; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: #fff; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); }
+.skip:focus { left: 8px; }
+.form-err, .ferr { color: #B91C1C; font-size: 13px; margin: 0; }
+.fhint { color: var(--fg-3); font-size: 12px; }
+.demo-flag { display: inline-flex; align-items: center; gap: 6px; background: #FEF3C7; color: #78350F; border: 1px solid #F59E0B; border-radius: 999px; padding: 3px 10px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.blocked-flag { display: inline-flex; align-items: center; gap: 6px; background: #FEE2E2; color: #B91C1C; border: 1px solid #FCA5A5; border-radius: 999px; padding: 3px 10px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.notice { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--fg-2); display: flex; gap: 10px; align-items: flex-start; }
+.notice.warn { background: #FFFBEB; border-color: #FDE68A; color: #78350F; }
+.notice.bad { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
+.stack { display: grid; gap: 16px; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.table-wrap { overflow-x: auto; }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+textarea.input { min-height: 96px; resize: vertical; font: inherit; }
+.side .logout { margin-top: 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-cell { background: #fff; border: 1px solid var(--line); border-radius: 12px; min-height: 104px; padding: 6px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.cal-cell.out { background: transparent; border-style: dashed; }
+.cal-cell.over { outline: 2px solid var(--accent); }
+.cal-cell .d { font: 600 12px var(--mono); color: var(--fg-3); }
+.cal-cell.is-today .d { color: var(--accent-press); }
+.cal-item { text-align: left; border: 1px solid var(--line); border-left-width: 3px; background: var(--surface-2); border-radius: 8px; padding: 4px 6px; font-size: 12px; cursor: grab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); min-height: 28px; }
+.cal-dow { font: 600 11px var(--mono); text-transform: uppercase; color: var(--fg-3); padding: 0 6px; }
+@media (max-width: 860px) {
+  .cal-grid { grid-template-columns: 1fr; }
+  .cal-dow, .cal-cell.out { display: none; }
+  .cal-cell { min-height: 0; }
+  .kb { grid-template-columns: 1fr !important; }
+  .pub-nav nav { display: none; }
+}
+/* POR-03 · Portal en el celular: barra inferior fija, como en la captura celular/portal.png */
+.bnav { display: none; }
+@media (max-width: 860px) {
+  .portal .side .nav { display: none; }
+  .portal main { padding-bottom: 84px; }
+  .bnav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .bnav a { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; font-size: 11px; color: var(--fg-2); text-decoration: none; border-radius: 10px; min-height: 44px; position: relative; }
+  .bnav a[aria-current="page"] { color: var(--accent-press); font-weight: 600; }
+  .bnav .cnt { position: absolute; top: 0; left: 55%; background: #FEE2E2; color: #B91C1C; border-radius: 999px; font: 600 10px var(--mono); padding: 1px 5px; font-style: normal; }
+}
+.only-mobile { display: none; }
+@media (max-width: 860px) { .only-mobile { display: inline-flex; } }
+a.brand-cell { color: inherit; text-decoration: none; }
+a.brand-cell:hover b { text-decoration: underline; }
+/* WCAG 2.2 · tamaño mínimo del objetivo táctil (24 px) en casillas y opciones */
+.check input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; flex: none; accent-color: var(--accent); }
+.app > main { min-width: 0; }
+.panel { min-width: 0; }
+/* Los textos solo para lectores de pantalla (posición absoluta) no deben ensanchar la página cuando la tabla se desplaza. */
+.table-wrap, .nav, td, th { position: relative; }

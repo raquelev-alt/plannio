@@ -1,0 +1,6 @@
+NOTICE:  database "plannio_evidencia" does not exist, skipping
+TODAS LAS PRUEBAS PASARON
+PRUEBAS DE LA AMPLIACIÓN PASARON
+PRUEBAS DE ACCESO PASARON
+DATOS DE PRUEBA CARGADOS
+Base «plannio_evidencia» lista.

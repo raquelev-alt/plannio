@@ -1,0 +1,82 @@
+
+> plannio-web@0.1.0 build
+> next build
+
+▲ Next.js 16.5.2 (Turbopack)
+✓ Running next.config.ts took 36ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.8s
+  Running TypeScript ...
+  Finished TypeScript in 6.9s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/52) ...
+  Generating static pages using 1 worker (13/52) 
+  Generating static pages using 1 worker (26/52) 
+  Generating static pages using 1 worker (39/52) 
+✓ Generating static pages using 1 worker (52/52) in 915ms
+  Finalizing page optimization ...
+
+Route (app)                      Revalidate  Expire
+┌ ○ /                                    1m      1y
+├ ○ /_not-found
+├ ○ /app/accesos
+├ ○ /app/biblioteca
+├ ○ /app/bienvenida
+├ ○ /app/calendario
+├ ○ /app/cola
+├ ○ /app/conexiones
+├ ○ /app/configuracion
+├ ○ /app/facturacion
+├ ○ /app/glosario
+├ ○ /app/ia
+├ ○ /app/marcas
+├ ƒ /app/marcas/[id]
+├ ƒ /app/pendiente/[modulo]
+├ ○ /app/perfil
+├ ○ /app/publicar
+├ ○ /app/resumen
+├ ○ /app/tareas
+├ ○ /app/usuarios
+├ ○ /boletin/confirmar
+├ ○ /comprar                             1m      1y
+├ ○ /consola/agencias
+├ ○ /consola/agenda
+├ ○ /consola/auditoria
+├ ○ /consola/crm
+├ ○ /consola/cupones
+├ ○ /consola/equipo
+├ ○ /consola/integraciones
+├ ○ /consola/metricas
+├ ○ /consola/paginas
+├ ƒ /consola/pendiente/[modulo]
+├ ○ /consola/planes
+├ ○ /consola/politicas
+├ ○ /consola/reclamaciones
+├ ○ /consola/sitio
+├ ○ /consola/solicitudes
+├ ○ /elegir-agencia
+├ ○ /ingresar
+├ ƒ /invitacion/[token]
+├ ƒ /legal/[doc]
+├ ○ /libro-de-reclamaciones              1m      1y
+├ ƒ /llms.txt
+├ ƒ /p/[...slug]
+├ ○ /portal
+├ ○ /portal/aprobar
+├ ○ /portal/glosario
+├ ○ /portal/perfil
+├ ○ /portal/reportes
+├ ○ /portal/resumen
+├ ○ /precios                             1m      1y
+├ ○ /recuperar
+├ ○ /registro                            1m      1y
+├ ○ /restablecer
+├ ○ /robots.txt
+├ ○ /sitemap.xml                         1m      1y
+└ ○ /verificar
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

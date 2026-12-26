@@ -1,0 +1,8 @@
+{
+    "preset": "laravel",
+    "notPath": [
+        "app/Ai", "app/Connections", "app/Integrations", "app/Publishing/Jobs", "app/Publishing/RetryPolicy.php", "app/Publishing/RetryDecision.php",
+        "app/Publishing/PlatformRateLimiter.php", "app/Publishing/CounterStore.php", "app/Publishing/InMemoryCounterStore.php",
+        "app/Support/FileUrls.php", "app/Support/TokenVault.php", "tests/kit"
+    ]
+}

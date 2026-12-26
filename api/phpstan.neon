@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+parameters:
+    level: 5
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - app
+        - routes
+        - database/seeders
+    excludePaths:
+        # Código del kit entregado por la empresa: se analiza al completar cada conector real (CON-04).
+        - app/Integrations/Platforms

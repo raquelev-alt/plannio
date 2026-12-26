@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php" colors="true" cacheDirectory=".phpunit.cache">
+    <testsuites>
+        <testsuite name="Unit"><directory>tests/Unit</directory></testsuite>
+        <testsuite name="Feature"><directory>tests/Feature</directory></testsuite>
+    </testsuites>
+    <source><include><directory>app</directory></include></source>
+    <php>
+        <!-- Las pruebas usan PostgreSQL real (RLS no se puede probar con SQLite). Base: scripts/db-setup.sh plannio_test -->
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_KEY" value="base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10=" force="true"/>
+        <env name="DB_DATABASE" value="plannio_test" force="true"/>
+        <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <env name="SESSION_DRIVER" value="database" force="true"/>
+        <env name="FILESYSTEM_DISK" value="local" force="true"/>
+        <env name="PLANNIO_TOKEN_KEY" value="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" force="true"/>
+        <env name="PLANNIO_FORCE_FAKE_CONNECTORS" value="true" force="true"/>
+        <env name="PLANNIO_AI_FAKE" value="true" force="true"/>
+        <env name="PLANNIO_DEMO_ACCOUNTS_ENABLED" value="true" force="true"/>
+        <env name="PLANNIO_DEMO_PASSWORD" value="solo-para-pruebas-automaticas-1*" force="true"/>
+        <env name="PLANNIO_LOGIN_MAX_ATTEMPTS" value="5" force="true"/>
+    </php>
+</phpunit>

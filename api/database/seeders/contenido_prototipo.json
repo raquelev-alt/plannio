@@ -1,0 +1,241 @@
+{
+ "faq": [
+  {
+   "pregunta": "¿Puedo cambiar de plan después?",
+   "respuesta": "Sí. Puedes subir o bajar de plan cuando quieras desde Plan y facturación. Al subir se cobra la diferencia proporcional del mes."
+  },
+  {
+   "pregunta": "¿Emiten factura electrónica?",
+   "respuesta": "Sí. Al comprar eliges boleta o factura y la recibes por correo en cada cobro."
+  },
+  {
+   "pregunta": "¿Mis clientes necesitan pagar algo?",
+   "respuesta": "No. Tus clientes entran gratis a su portal para ver resultados, aprobar publicaciones y recibir reportes."
+  },
+  {
+   "pregunta": "¿Qué redes puedo conectar?",
+   "respuesta": "Facebook, Instagram, TikTok, LinkedIn, YouTube y Google Business, además de Meta Ads, Google Ads, TikTok Ads y Google Analytics."
+  },
+  {
+   "pregunta": "¿Puedo cancelar cuando quiera?",
+   "respuesta": "Sí, sin penalidad. Sigues usando Plannio hasta el final del periodo pagado y puedes descargar tus reportes."
+  }
+ ],
+ "legal": {
+  "terminos": {
+   "title": "Términos y condiciones",
+   "sections": [
+    {
+     "titulo": "1. Partes",
+     "texto": "Estos términos regulan el uso de Plannio, servicio de GRUPO DE SOLUCIONES CREATIVAS, RUC 20607431117, con domicilio en [Dirección fiscal según Ficha RUC] («Plannio»), por parte de la agencia que contrata un plan («la agencia») y de las personas que esta invita."
+    },
+    {
+     "titulo": "2. El servicio",
+     "texto": "Plannio es un software en la nube para gestionar redes sociales, anuncios, reportes y la relación con los clientes de la agencia. Las funciones de cada plan se describen en la página de precios vigente al momento de la compra."
+    },
+    {
+     "titulo": "3. Cuenta y usuarios",
+     "texto": "La agencia es responsable de las personas que invita, de sus permisos y de mantener la confidencialidad de sus contraseñas. Debe avisarnos de inmediato si detecta un uso no autorizado."
+    },
+    {
+     "titulo": "4. Planes, precios y pago",
+     "texto": "Los precios están en soles y no incluyen IGV. El cobro es mensual o anual por adelantado y se renueva automáticamente. Si cambiamos un precio, lo avisaremos con al menos 30 días de anticipación y aplicará desde la siguiente renovación. [Revisar plazo con asesoría legal]."
+    },
+    {
+     "titulo": "5. Cambios de plan",
+     "texto": "Al subir de plan se cobra la diferencia proporcional del periodo. Al bajar, el cambio aplica en la siguiente renovación y la agencia debe ajustar sus marcas y usuarios a los límites del nuevo plan."
+    },
+    {
+     "titulo": "6. Conexión con redes sociales",
+     "texto": "La agencia y sus clientes autorizan directamente a cada red. Plannio no pide contraseñas de redes sociales. El uso de cada red se rige además por sus propios términos."
+    },
+    {
+     "titulo": "7. Contenido",
+     "texto": "La agencia es responsable del contenido que publica y declara contar con los derechos y autorizaciones necesarios. Plannio no revisa el contenido antes de publicarlo."
+    },
+    {
+     "titulo": "8. Disponibilidad",
+     "texto": "Hacemos lo razonable para que Plannio esté disponible. Las redes sociales pueden cambiar o limitar sus servicios, lo que puede afectar funciones de Plannio sin que ello sea responsabilidad nuestra."
+    },
+    {
+     "titulo": "9. Suspensión",
+     "texto": "Podemos suspender una cuenta por falta de pago, por incumplir la Política de uso aceptable o por orden de autoridad, avisando previamente cuando sea posible."
+    },
+    {
+     "titulo": "10. Cancelación",
+     "texto": "La agencia puede cancelar en cualquier momento desde Plan y facturación. Ver la Política de cancelación y reembolsos."
+    },
+    {
+     "titulo": "11. Datos personales",
+     "texto": "Se tratan según la Política de privacidad y el Acuerdo de tratamiento de datos."
+    },
+    {
+     "titulo": "12. Ley y reclamos",
+     "texto": "Se aplican las leyes del Perú. Puedes presentar un reclamo o queja en nuestro Libro de Reclamaciones virtual."
+    }
+   ]
+  },
+  "privacidad": {
+   "title": "Política de privacidad",
+   "sections": [
+    {
+     "titulo": "1. Quiénes somos",
+     "texto": "Plannio es una plataforma de GRUPO DE SOLUCIONES CREATIVAS, RUC 20607431117, domicilio [Dirección fiscal según Ficha RUC]. Para consultas sobre privacidad: [privacidad@dominio]."
+    },
+    {
+     "titulo": "2. En qué rol tratamos los datos",
+     "texto": "Como titulares: los datos de las personas que crean una cuenta (personal de las agencias y usuarios de sus clientes). Como encargados: los datos que cada agencia conecta desde las cuentas de sus clientes; en ese caso la agencia decide para qué se usan."
+    },
+    {
+     "titulo": "3. Qué datos tratamos",
+     "texto": "Datos de cuenta (nombre, correo, teléfono opcional, contraseña cifrada, registro de accesos); datos de facturación (DNI o RUC, razón social, dirección); y los datos de las redes conectadas: páginas, publicaciones, estadísticas, campañas y reseñas."
+    },
+    {
+     "titulo": "4. Para qué",
+     "texto": "Dar acceso y proteger la cuenta, prestar el servicio contratado, emitir comprobantes, enviar avisos del servicio y, solo si lo aceptas, enviarte novedades comerciales."
+    },
+    {
+     "titulo": "5. Inteligencia artificial",
+     "texto": "Enviamos resúmenes de métricas y textos de publicaciones a proveedores de IA (Anthropic y OpenAI) para generar análisis. No enviamos contraseñas. [Confirmar condiciones de no entrenamiento vigentes]."
+    },
+    {
+     "titulo": "6. Datos de Google",
+     "texto": "El uso y la transferencia de información recibida de las API de Google cumplirán la Política de Datos de Usuario de los Servicios de API de Google, incluidos los requisitos de Uso Limitado."
+    },
+    {
+     "titulo": "7. Con quién compartimos",
+     "texto": "No vendemos datos. Solo con la agencia y sus clientes autorizados, con proveedores que nos ayudan a operar (alojamiento, correo con Elastic Email, pasarela de pago, IA) y con autoridades cuando la ley lo exige."
+    },
+    {
+     "titulo": "8. Transferencia internacional",
+     "texto": "Algunos proveedores procesan datos fuera del Perú [países], con las garantías de la Ley 29733 y su reglamento."
+    },
+    {
+     "titulo": "9. Plazos de conservación",
+     "texto": "Cuenta: mientras esté activa y [plazo] después. Métricas: [25 meses]. Comprobantes: los plazos tributarios. Libro de Reclamaciones: 2 años."
+    },
+    {
+     "titulo": "10. Tus derechos",
+     "texto": "Acceso, rectificación, cancelación y oposición escribiendo a [privacidad@dominio] con copia de tu documento. Si no estás conforme, puedes acudir a la Autoridad Nacional de Protección de Datos Personales."
+    },
+    {
+     "titulo": "11. Banco de datos",
+     "texto": "Inscrito ante la Autoridad Nacional de Protección de Datos Personales: [nombre y código]."
+    }
+   ]
+  },
+  "cookies": {
+   "title": "Política de cookies",
+   "sections": [
+    {
+     "titulo": "Qué son",
+     "texto": "Pequeños archivos que el navegador guarda para recordar información entre visitas."
+    },
+    {
+     "titulo": "Cookies necesarias",
+     "texto": "Inicio de sesión, seguridad, protección contra ataques y tu elección de cookies. No se pueden desactivar."
+    },
+    {
+     "titulo": "Cookies de medición",
+     "texto": "Nos dicen qué páginas se visitan para mejorar el sitio. Solo se activan si las aceptas."
+    },
+    {
+     "titulo": "Cookies de publicidad",
+     "texto": "Permiten mostrarte anuncios de Plannio en otras webs. Solo se activan si las aceptas."
+    },
+    {
+     "titulo": "Cómo cambiar tu elección",
+     "texto": "Desde el enlace «Preferencias de cookies» al pie de cada página o borrando las cookies de tu navegador."
+    }
+   ]
+  },
+  "reembolsos": {
+   "title": "Cancelación y reembolsos",
+   "sections": [
+    {
+     "titulo": "Cancelar",
+     "texto": "Puedes cancelar en cualquier momento desde Plan y facturación, sin penalidad. Sigues usando Plannio hasta el final del periodo pagado."
+    },
+    {
+     "titulo": "Después de cancelar",
+     "texto": "Tus marcas quedan en solo lectura durante 30 días para que descargues reportes y datos. Luego se eliminan según la Política de privacidad."
+    },
+    {
+     "titulo": "Reembolsos",
+     "texto": "Los pagos mensuales no se reembolsan por días no usados. En planes anuales, si cancelas dentro de los primeros [14] días desde la compra, devolvemos el importe completo. [Definir política final con asesoría legal]."
+    },
+    {
+     "titulo": "Cobros indebidos",
+     "texto": "Si se te cobró por error, escríbenos a [soporte@dominio] y lo corregimos en un máximo de [10] días hábiles."
+    },
+    {
+     "titulo": "Derechos del consumidor",
+     "texto": "Esta política no limita los derechos del Código de Protección y Defensa del Consumidor. Puedes usar nuestro Libro de Reclamaciones."
+    }
+   ]
+  },
+  "uso-aceptable": {
+   "title": "Política de uso aceptable",
+   "sections": [
+    {
+     "titulo": "Qué no está permitido",
+     "texto": "Publicar contenido ilegal, engañoso, que incite al odio o que infrinja derechos de terceros; enviar spam; intentar acceder a datos de otras agencias; revender el servicio sin autorización; o usar Plannio para incumplir las reglas de las redes sociales."
+    },
+    {
+     "titulo": "Automatización",
+     "texto": "No está permitido usar Plannio para crear interacciones falsas (seguidores, me gusta o comentarios artificiales)."
+    },
+    {
+     "titulo": "Consecuencias",
+     "texto": "Podemos retirar contenido, suspender la cuenta o darla de baja, según la gravedad, avisando cuando sea posible."
+    }
+   ]
+  },
+  "tratamiento-datos": {
+   "title": "Acuerdo de tratamiento de datos",
+   "sections": [
+    {
+     "titulo": "Objeto",
+     "texto": "Regula el tratamiento que Plannio hace, como encargado, de los datos que la agencia conecta desde las cuentas de sus clientes."
+    },
+    {
+     "titulo": "Instrucciones",
+     "texto": "Plannio trata esos datos solo para prestar el servicio y según las instrucciones de la agencia."
+    },
+    {
+     "titulo": "Confidencialidad y seguridad",
+     "texto": "Separación de datos por agencia, cifrado de accesos, registro de actividad y acceso del personal solo cuando es necesario para soporte."
+    },
+    {
+     "titulo": "Subencargados",
+     "texto": "Alojamiento, correo (Elastic Email), IA y pasarela de pago. Avisaremos antes de agregar uno nuevo."
+    },
+    {
+     "titulo": "Incidentes",
+     "texto": "Notificaremos a la agencia sin demora indebida ante un incidente que afecte sus datos."
+    },
+    {
+     "titulo": "Fin del servicio",
+     "texto": "Al terminar, los datos se eliminan tras el periodo de solo lectura, salvo obligación legal de conservarlos."
+    }
+   ]
+  },
+  "eliminar-datos": {
+   "title": "Eliminación de datos",
+   "sections": [
+    {
+     "titulo": "Cómo pedirla",
+     "texto": "Escribe a [privacidad@dominio] desde el correo de tu cuenta indicando qué datos quieres eliminar, o desconecta la red desde Plannio."
+    },
+    {
+     "titulo": "Desde cada red",
+     "texto": "Puedes retirar el acceso de Plannio en la configuración de seguridad de Facebook, Instagram, Google, TikTok o LinkedIn. Al hacerlo, dejamos de recibir datos nuevos de esa cuenta."
+    },
+    {
+     "titulo": "Plazo",
+     "texto": "Confirmamos la eliminación en un plazo máximo de [plazo según el reglamento de la Ley 29733] y te enviamos un código de seguimiento."
+    }
+   ]
+  }
+ }
+}

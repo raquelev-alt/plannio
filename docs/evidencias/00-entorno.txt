@@ -1,0 +1,10 @@
+# Entorno donde se ejecutaron las pruebas (15-16 dic 2026)
+PHP 8.3.6 (cli) (built: Nov 18 2026 23:42:07) (NTS)
+psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+v22.23.5
+Laravel: Laravel Framework 12.36.0
+Next.js: Next.js v16.5.2
+Playwright: 1.63.0
+
+ATENCIÓN: la arquitectura pide PHP 8.4, PostgreSQL 17 y Redis 8. Aquí no había Docker ni esas versiones.
+Se ejecutó con las versiones de arriba; los contenedores (docker-compose.yml) NO se arrancaron ni probaron.

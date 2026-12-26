@@ -1,0 +1,133 @@
+
+   PASS  Tests\Feature\AccesoTest
+  ✓ it ACC-01 rechaza un correo mal escrito con «Escribe un correo váli… 0.21s  
+  ✓ it ACC-01 responde el mismo mensaje genérico exista o no el correo   0.31s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('admi… 0.05s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('clie… 0.05s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('supe… 0.05s  
+  ✓ it ACC-01 no distingue mayúsculas en el correo y nunca devuelve la…  0.05s  
+  ✓ it ACC-01 pide elegir agencia cuando la persona pertenece a varias…  0.15s  
+  ✓ it FUN-04 tras 5 intentos fallidos responde «Demasiados intentos, e… 1.36s  
+  ✓ it FUN-01 la API responde en /api/health                             0.02s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.03s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.04s  
+  ✓ it guarda las contraseñas demo solo como huella, nunca en texto pla… 0.04s  
+  ✓ it la base rechaza guardar una contraseña sin huella                 0.06s  
+  ✓ it el seeder demo se bloquea en producción y con la bandera apagada  0.01s  
+  ✓ it con las cuentas demo apagadas nadie entra con ellas               0.03s  
+  ✓ it TRA-BAS-05 el revisor existe sin contraseña y no entra con la co… 0.29s  
+  ✓ it datos_prueba.sql sigue intacto: usuarios, roles y marcas origina… 0.02s  
+  ✓ it ACC-02 con verificación en dos pasos pide el código y acepta uno… 0.16s  
+  ✓ it ACC-03 restablece la contraseña con un enlace de un solo uso y c… 0.11s  
+  ✓ it ACC-04 registra una agencia en prueba con su dueño y no revela c… 0.10s  
+  ✓ it ACC-05 una invitación da el rol y solo las marcas indicadas, y s… 0.11s  
+  ✓ it ACC-06 lista las sesiones abiertas sin exponer su identificador…  0.10s  
+  ✓ it registra los eventos de seguridad sin guardar el correo ni la co… 0.30s  
+
+   PASS  Tests\Feature\AislamientoTest
+  ✓ it una agencia no ve ni toca marcas, publicaciones, tareas ni perso… 0.29s  
+  ✓ it no acepta una agencia ajena aunque se fuerce en la sesión         0.10s  
+  ✓ it sin agencia elegida la API se niega a responder                   0.08s  
+  ✓ it la conexión de la API respeta RLS: sin contexto no hay filas y c… 0.14s  
+  ✓ it el contexto de agencia no se filtra de una operación a la siguie… 0.08s  
+  ✓ it una agencia suspendida deja de operar                             0.10s  
+  ✓ it SEG-01 la auditoría es de solo inserción y queda en la agencia c… 0.13s  
+  ✓ it las búsquedas tratan la entrada como texto, no como SQL           0.10s  
+
+   PASS  Tests\Feature\ConsolaTest
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.10s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.08s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.06s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.08s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.06s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.08s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.06s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.06s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.06s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it los seis roles de plataforma obtienen resultados distintos entre… 0.01s  
+  ✓ it PLA-01 «Debe quedar al menos un Superadministrador»               0.05s  
+  ✓ it PLA-01 «Dado el rol Soporte, cuando llamo a la API de planes, en… 0.04s  
+  ✓ it el auditor lee todo y no puede cambiar nada                       0.07s  
+  ✓ it el personal de una agencia no entra a la consola, y el de la pla… 0.15s  
+  ✓ it el personal real (no demo) necesita verificación en dos pasos pa… 0.04s  
+  ✓ it OPE-02 suspender exige motivo, bloquea a la agencia y queda en l… 0.12s  
+  ✓ it PLA-02 cambiar un precio deja historial y los planes mantienen l… 0.08s  
+  ✓ it OPE-03 las integraciones nunca devuelven secretos y no pasan a r… 0.08s  
+  ✓ it PLA-04 el contenido del sitio se versiona y los testimonios exig… 0.07s  
+  ✓ it PLA-06 responder una reclamación exige 20 caracteres y no se res… 0.07s  
+
+   PASS  Tests\Feature\PublicacionesTest
+  ✓ it APR-01/02 flujo completo: borrador → aprobación → cambios → apro… 0.35s  
+  ✓ it PUB-01 publicar en modo de prueba queda marcado como DEMO y nunc… 0.15s  
+  ✓ it PUB-07 un error temporal entra a la cola con reintentos de 1, 3,… 0.15s  
+  ✓ it PUB-03 TikTok exige privacidad y consentimiento, y no admite con… 0.11s  
+  ✓ it PUB-04/06 mover, cancelar y deshacer; y la edición simultánea no… 0.17s  
+  ✓ it EQP-05 duplica a otras marcas como borrador sin arrastrar las cu… 0.10s  
+  ✓ it CON-01 conectar en modo de prueba guarda los tokens cifrados y l… 0.15s  
+  ✓ it EQP-01 tareas: crear, mover entre columnas y contador de las mía… 0.14s  
+  ✓ it MED-01 la biblioteca acepta solo imágenes y video reales y limit… 0.15s  
+  ✓ it REP-03 el análisis con IA de prueba respeta la cuota de 4 por ma… 0.13s  
+  ✓ it CRM-01 el outbox reintenta a 1, 3, 9, 27 y 81 minutos y falla al… 0.01s  
+  ✓ it producción no arranca con conectores de prueba, IA de prueba ni…  0.01s  
+
+   PASS  Tests\Feature\RolesAgenciaTest
+  ✓ it aplica la matriz de permisos por rol with dataset "ver equipo"    0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "ver roles y p… 0.11s  
+  ✓ it aplica la matriz de permisos por rol with dataset "plan y factur… 0.11s  
+  ✓ it aplica la matriz de permisos por rol with dataset "configuración… 0.13s  
+  ✓ it aplica la matriz de permisos por rol with dataset "auditoría"     0.11s  
+  ✓ it aplica la matriz de permisos por rol with dataset "crear marca"   0.12s  
+  ✓ it aplica la matriz de permisos por rol with dataset "empresas clie… 0.10s  
+  ✓ it aplica la matriz de permisos por rol with dataset "ver marcas"    0.11s  
+  ✓ it aplica la matriz de permisos por rol with dataset "métricas de l… 0.12s  
+  ✓ it aplica la matriz de permisos por rol with dataset "crear publica… 0.13s  
+  ✓ it aplica la matriz de permisos por rol with dataset "cola de reint… 0.12s  
+  ✓ it aplica la matriz de permisos por rol with dataset "tablero de ta… 0.12s  
+  ✓ it aplica la matriz de permisos por rol with dataset "análisis con…  0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "accesos por v… 0.15s  
+  ✓ it aplica la matriz de permisos por rol with dataset "iniciar conex… 0.10s  
+  ✓ it aplica la matriz de permisos por rol with dataset "enviar enlace… 0.11s  
+  ✓ it aplica la matriz de permisos por rol with dataset "invitar perso… 0.10s  
+  ✓ it aplica la matriz de permisos por rol with dataset "reglas de ale… 0.12s  
+  ✓ it la matriz distingue a los seis roles entre sí                     0.01s  
+  ✓ it APR-01 solo el cliente aprobador de la marca aprueba; el lector…  0.15s  
+  ✓ it el permiso del rol no basta: también hace falta acceso a la marc… 0.13s  
+  ✓ it el nivel de acceso importa: con acceso «view» no se crea conteni… 0.10s  
+  ✓ it POR-01 el cliente solo ve sus marcas y nunca los borradores inte… 0.23s  
+  ✓ it USR-02 solo el dueño invita o cambia a otro dueño y la agencia c… 0.10s  
+  ✓ it FAC-02 respeta los límites del plan (marcas y usuarios)           0.11s  
+
+   PASS  Tests\Feature\SitioPublicoTest
+  ✓ it WEB-11 el sitio publica los tres planes con los precios definido… 0.12s  
+  ✓ it WEB-05 una solicitud guarda el consentimiento y deja un evento p… 0.06s  
+  ✓ it WEB-15 el Libro de Reclamaciones asigna correlativo por año sin…  0.08s  
+  ✓ it MKT-02 la agenda ofrece horarios reales y no permite reservar do… 1.46s  
+  ✓ it CMS-12 el chatbot solo responde con contenido aprobado y no inve… 0.05s  
+  ✓ it MKT-06 el boletín usa doble confirmación y guarda la prueba del…  0.06s  
+  ✓ it WEB-13/14 documentos legales versionados (borradores marcados) y… 0.08s  
+  ✓ it CMS-02 una página con bloques solo es pública cuando está public… 0.07s  
+  ✓ it las respuestas llevan cabeceras de seguridad, CORS restringido y… 0.05s  
+
+  Tests:    117 passed (943 assertions)
+  Duration: 13.94s
+
