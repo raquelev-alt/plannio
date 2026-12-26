@@ -1,7 +1,7 @@
 "use client";
 
 import { PageHead } from "@/components/shell";
-import { BlockedFlag, Load, Pill, useApi } from "@/components/ui";
+import { BlockedFlag, Icon, Load, Pill, useApi } from "@/components/ui";
 import { date, num, soles } from "@/lib/format";
 
 type Billing = {
@@ -23,23 +23,18 @@ export default function Facturacion() {
           const s = d.subscription;
           const limit = s ? s.included_brands + s.extra_brands : 0;
           return (
-            <div className="grid cols-3">
-              <section className="panel span-2 plan-now"><div className="panel-h"><h2 className="grow">{s ? `Plan ${s.plan_name}` : "Sin plan activo"}</h2>{s && <Pill status={s.status} />}</div>
-                {s && <><p><b className="num" style={{ fontSize: 28 }}>{soles(s.price_monthly, 0)}</b> <span className="muted">al mes, sin IGV</span></p><p className="muted">{s.status === "trialing" ? `Periodo de prueba hasta el ${date(s.trial_ends_at)}` : `Periodo vigente hasta el ${date(s.period_end)}`}</p></>}
-                <div className="kpis">
-                  <div className="kpi"><div className="k-label">Marcas</div><div className="k-val">{d.usage.brands} <small className="muted">de {limit}</small></div></div>
-                  <div className="kpi"><div className="k-label">Usuarios del equipo</div><div className="k-val">{d.usage.users} <small className="muted">de {s?.max_users ?? "∞"}</small></div></div>
-                  <div className="kpi"><div className="k-label">Análisis con IA este mes</div><div className="k-val">{num(d.usage.ai_analyses)}</div></div>
-                </div>
+            <>
+              <section className="plan-top">
+                <div><span className="pt-n">{s ? `Plan ${s.plan_name}` : "Sin plan activo"}{s && <Pill status={s.status} />}</span>{s && <><p className="pt-p"><b>{soles(s.price_monthly, 0)}</b> al mes, sin IGV</p><small>{s.status === "trialing" ? `Periodo de prueba hasta el ${date(s.trial_ends_at)}` : `Periodo vigente hasta el ${date(s.period_end)}`}</small></>}</div>
+                <dl>{([["Marcas", d.usage.brands, limit || null], ["Usuarios del equipo", d.usage.users, s?.max_users ?? null], ["Análisis con IA este mes", Number(d.usage.ai_analyses), s ? s.ai_analyses_per_brand * d.usage.brands : null]] as const).map(([t, v, m]) => <div key={t}><dt>{t}</dt><dd>{num(v)}{m ? <small> de {num(m)}</small> : <small> sin límite</small>}{m ? <span className="use"><i style={{ width: Math.min(100, (v / m) * 100) + "%" }} className={v >= m ? "full" : ""} /></span> : null}</dd></div>)}</dl>
               </section>
-              <section className="panel"><div className="panel-h"><h2 className="grow">Cambiar de plan</h2></div>
-                <p className="notice warn"><BlockedFlag>Bloqueado</BlockedFlag><span>{d.payments.note}</span></p>
-                <ul style={{ paddingLeft: 18 }}>{d.plans.map((p) => <li key={p.code}><b>{p.name}</b>: {soles(p.price_monthly, 0)} · {p.included_brands} marcas · {p.max_users ?? "ilimitados"} usuarios</li>)}</ul>
+              <section className="pl-list"><h2>Planes disponibles</h2><p className="notice warn"><BlockedFlag>Bloqueado</BlockedFlag><span>{d.payments.note}</span></p>
+                <div>{d.plans.map((p) => <article key={p.code} className={p.name === s?.plan_name ? "cur" : ""}><h3>{p.name}{p.name === s?.plan_name && <span className="pill ink">Tu plan</span>}</h3><p><b>{soles(p.price_monthly, 0)}</b> al mes</p><ul><li><Icon name="check" size={16} />{p.included_brands} {p.included_brands === 1 ? "marca" : "marcas"}</li><li><Icon name="check" size={16} />{p.max_users ? `${p.max_users} usuarios` : "Usuarios ilimitados"}</li></ul></article>)}</div>
               </section>
-              <section className="panel span-2"><div className="panel-h"><h2 className="grow">Comprobantes</h2></div>
+              <section className="panel"><div className="panel-h"><h2 className="grow">Comprobantes</h2></div>
                 {d.invoices.length === 0 ? <p className="muted">Aún no hay comprobantes emitidos.</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label="Comprobantes"><table><thead><tr><th>Comprobante</th><th>Fecha</th><th className="r">Total</th><th>Estado</th></tr></thead><tbody>{d.invoices.map((i) => <tr key={i.id}><td className="num">{i.series}-{String(i.number).padStart(6, "0")}</td><td className="num">{date(i.issued_at)}</td><td className="r num">{soles(i.total)}</td><td><Pill status={i.status} /></td></tr>)}</tbody></table></div>}
               </section>
-            </div>
+            </>
           );
         }}
       </Load>

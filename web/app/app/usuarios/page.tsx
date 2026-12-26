@@ -3,10 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { PageHead } from "@/components/shell";
 import { Field, Icon, Load, Modal, Pill, useAction, useApi } from "@/components/ui";
+import { SearchBox, Tabs } from "@/components/kit";
 import { ApiError, api } from "@/lib/api";
 import { date, initials } from "@/lib/format";
 
-type Person = { membership_id: string; name: string; email: string; role_code: string; role_name: string; audience: string; status: string; last_login_at: string | null; brands: { brand_id: string; access: string }[] };
+type Person = { membership_id: string; name: string; email: string; role_code: string; role_name: string; audience: string; status: string; last_login_at: string | null; brands: { brand_id: string; access: string; receives_reports?: boolean }[] };
 type Team = { people: Person[]; invitations: { id: string; email: string; role_name: string; expires_at: string }[] };
 type Roles = { roles: { id: string; code: string; name: string; audience: string; permissions: string[] }[]; permissions: { code: string; module: string; description: string }[] };
 
@@ -17,6 +18,9 @@ export default function Usuarios() {
   const brands = useApi<{ data: { id: string; name: string }[] }>("/brands");
   const { run, busy } = useAction();
   const [tab, setTab] = useState<"people" | "matrix">("people");
+  const [find, setFind] = useState("");
+  const [edit, setEdit] = useState<Person | null>(null);
+  const match = (p: Person) => (p.name + " " + p.email).toLowerCase().includes(find.trim().toLowerCase());
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ email: "", role_id: "", brand_ids: [] as string[] });
   const [error, setError] = useState("");
@@ -33,9 +37,9 @@ export default function Usuarios() {
   return (
     <>
       <PageHead title="Usuarios y permisos" text="Tu equipo y los usuarios de tus clientes. Cada persona ve solo las marcas que le asignes.">
-        <div className="seg" role="group" aria-label="Vista"><button aria-pressed={tab === "people"} onClick={() => setTab("people")}>Personas</button><button aria-pressed={tab === "matrix"} onClick={() => setTab("matrix")}>Roles y permisos</button></div>
         <button className="btn primary" onClick={() => { setLink(""); setError(""); setF({ email: "", role_id: "", brand_ids: [] }); setOpen(true); }}><Icon name="plus" />Invitar</button>
       </PageHead>
+      <div className="bar-top"><Tabs label="Vista" value={tab} onChange={setTab} items={[["people", "Personas", q.data?.people.length], ["matrix", "Roles y permisos"]]} />{tab === "people" && <SearchBox label="Buscar persona" value={find} onChange={setFind} />}</div>
       {tab === "people" ? (
         <Load q={q}>
           {(d) => (
@@ -43,12 +47,12 @@ export default function Usuarios() {
               {(["agency", "client"] as const).map((aud) => (
                 <section className="panel" key={aud}><div className="panel-h"><h2 className="grow">{aud === "agency" ? "Equipo de la agencia" : "Usuarios de clientes"}</h2></div>
                   <div className="table-wrap" tabIndex={0} role="region" aria-label={aud === "agency" ? "Equipo de la agencia" : "Usuarios de clientes"}>
-                    <table><thead><tr><th>Persona</th><th>Rol</th><th>Marcas</th><th>Estado</th><th>Último ingreso</th><th /></tr></thead>
-                      <tbody>{d.people.filter((p) => p.audience === aud).map((p) => (
+                    <table><thead><tr><th>Persona</th><th>Rol</th><th>Marcas</th><th>Estado</th><th>Último ingreso</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+                      <tbody>{d.people.filter((p) => p.audience === aud && match(p)).map((p) => (
                         <tr key={p.membership_id}><td><div className="brand-cell"><span className="u-av" aria-hidden="true">{initials(p.name)}</span><div><b>{p.name}</b><br /><small className="faint">{p.email}</small></div></div></td><td>{p.role_name}</td>
-                          <td>{["owner", "admin"].includes(p.role_code) ? "Todas" : p.brands.length === 0 ? "Ninguna" : p.brands.map((b) => brands.data?.data.find((x) => x.id === b.brand_id)?.name ?? "—").join(", ")}</td>
+                          <td className="u-brands">{["owner", "admin"].includes(p.role_code) ? "Todas" : p.brands.length === 0 ? "Ninguna" : p.brands.map((b) => brands.data?.data.find((x) => x.id === b.brand_id)?.name ?? "—").join(", ")}</td>
                           <td><Pill status={p.status} label={p.status === "active" ? "Activo" : undefined} /></td><td className="num">{date(p.last_login_at)}</td>
-                          <td className="r">{p.role_code !== "owner" && <button className="btn small ghost" disabled={busy} onClick={() => run(() => api("/team/" + p.membership_id, { method: "PUT", body: { status: p.status === "disabled" ? "active" : "disabled" } }).then(q.reload), p.status === "disabled" ? `${p.name} volvió a estar activo` : `${p.name} ya no puede ingresar`)}>{p.status === "disabled" ? "Reactivar" : "Desactivar"}<span className="sr-only"> a {p.name}</span></button>}</td></tr>
+                          <td className="r">{p.role_code !== "owner" && <button className="btn small" disabled={q.loading} onClick={() => setEdit(p)}>Editar<span className="sr-only"> a {p.name}</span></button>} {p.role_code !== "owner" && <button className="btn small ghost" disabled={busy} onClick={() => run(() => api("/team/" + p.membership_id, { method: "PUT", body: { status: p.status === "disabled" ? "active" : "disabled" } }).then(q.reload), p.status === "disabled" ? `${p.name} volvió a estar activo` : `${p.name} ya no puede ingresar`)}>{p.status === "disabled" ? "Reactivar" : "Desactivar"}<span className="sr-only"> a {p.name}</span></button>}</td></tr>
                       ))}</tbody></table>
                   </div>
                 </section>
@@ -72,6 +76,7 @@ export default function Usuarios() {
           )}
         </Load>
       )}
+      {edit && <EditPerson person={edit} roles={roles.data?.roles ?? []} brands={brands.data?.data ?? []} onClose={() => setEdit(null)} onDone={() => { setEdit(null); q.reload(); }} />}
       {open && (
         <Modal title="Invitar a una persona" onClose={() => setOpen(false)}>
           {link ? <><p className="notice" role="status">Invitación enviada. Vence en 7 días.</p>{link !== "enviada" && <p className="fhint">Solo en entornos de prueba: enlace para aceptar <span className="k-mono" style={{ overflowWrap: "anywhere" }}>{link}</span></p>}</> : (
@@ -79,8 +84,8 @@ export default function Usuarios() {
               <Field label="Correo" id="iv-m" error={error}><input className="input" id="iv-m" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
               <Field label="Rol" id="iv-r"><select className="select" id="iv-r" value={f.role_id} onChange={(e) => setF({ ...f, role_id: e.target.value })}><option value="">Elige un rol</option>{roles.data?.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>
               {role && !["owner", "admin"].includes(role.code) && (
-                <fieldset style={{ border: 0, padding: 0, margin: "0 0 14px" }}><legend className="lbl">Marcas a las que tendrá acceso</legend>
-                  {brands.data?.data.map((b) => <label className="check" key={b.id}><input type="checkbox" checked={f.brand_ids.includes(b.id)} onChange={(e) => setF({ ...f, brand_ids: e.target.checked ? [...f.brand_ids, b.id] : f.brand_ids.filter((x) => x !== b.id) })} /> {b.name}</label>)}
+                <fieldset className="picks"><legend>Marcas a las que tendrá acceso</legend>
+                  {brands.data?.data.map((b) => <label key={b.id}><input type="checkbox" checked={f.brand_ids.includes(b.id)} onChange={(e) => setF({ ...f, brand_ids: e.target.checked ? [...f.brand_ids, b.id] : f.brand_ids.filter((x) => x !== b.id) })} /> {b.name}</label>)}
                 </fieldset>
               )}
               <div className="actions"><button className="btn" type="button" onClick={() => setOpen(false)}>Cancelar</button><button className="btn primary" type="submit" disabled={!f.role_id}>Enviar invitación</button></div>
@@ -89,5 +94,29 @@ export default function Usuarios() {
         </Modal>
       )}
     </>
+  );
+}
+
+const ACCESS: [string, string][] = [["", "Sin acceso"], ["view", "Solo ver"], ["approve", "Ver y aprobar"], ["publish", "Ver y publicar"], ["manage", "Administrar"]];
+function EditPerson({ person, roles, brands, onClose, onDone }: { person: Person; roles: Roles["roles"]; brands: { id: string; name: string }[]; onClose: () => void; onDone: () => void }) {
+  const { run, busy } = useAction();
+  // Se cambia de rol dentro del mismo tipo de usuario: pasar de cliente a equipo se hace con una invitación nueva.
+  const own = roles.filter((r) => r.audience === person.audience && r.code !== "owner");
+  const [role, setRole] = useState(roles.find((r) => r.code === person.role_code)?.id ?? "");
+  const [access, setAccess] = useState<Record<string, string>>(Object.fromEntries(person.brands.map((b) => [b.brand_id, b.access])));
+  const all = roles.find((r) => r.id === role)?.code === "admin";
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = { role_id: role, ...(all ? {} : { brands: Object.entries(access).filter(([, v]) => v).map(([brand_id, v]) => ({ brand_id, access: v, receives_reports: person.brands.find((b) => b.brand_id === brand_id)?.receives_reports ?? false })) }) };
+    if (await run(() => api("/team/" + person.membership_id, { method: "PUT", body }), `Guardamos los permisos de ${person.name}`)) onDone();
+  };
+  return (
+    <Modal title={"Permisos de " + person.name} onClose={onClose}>
+      <form onSubmit={save}>
+        <Field label="Rol" id="ep-r"><select className="select" id="ep-r" value={role} onChange={(e) => setRole(e.target.value)}>{own.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>
+        {all ? <p className="notice">Los administradores acceden a todas las marcas.</p> : <fieldset className="acc-list"><legend>Acceso por marca</legend>{brands.map((b) => <div key={b.id}><label htmlFor={"ep-" + b.id}>{b.name}</label><select className="select" id={"ep-" + b.id} value={access[b.id] ?? ""} onChange={(e) => setAccess({ ...access, [b.id]: e.target.value })}>{ACCESS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>)}</fieldset>}
+        <div className="actions"><button className="btn" type="button" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || !role}>Guardar cambios</button></div>
+      </form>
+    </Modal>
   );
 }

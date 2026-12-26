@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/shell";
-import { BlockedFlag } from "@/components/ui";
+import { BlockedFlag, Icon } from "@/components/ui";
 
 const MODS: Record<string, { title: string; stories: string; why: string; blocked?: string }> = {
   blog: { title: "Blog", stories: "WEB-09 y CMS-07", why: "Entradas del WordPress de la empresa con filtro de contenido.", blocked: "Requiere que la empresa publique el WordPress en su subdominio." },
@@ -20,10 +20,11 @@ export default async function Pendiente({ params }: { params: Promise<{ modulo: 
   return (
     <>
       <PageHead title={m.title} text={m.why} />
-      <section className="panel">
-        <p><BlockedFlag>{m.blocked ? "Bloqueado por trámite o decisión" : "Pendiente de desarrollo"}</BlockedFlag></p>
-        <p>Esta pantalla forma parte del alcance (historias {m.stories}) y todavía no está implementada en esta versión. Su estado se sigue en <span className="k-mono">docs/matriz-trazabilidad.csv</span>.</p>
-        {m.blocked && <p className="muted">{m.blocked}</p>}
+      <section className="soon-box">
+        <span className="soon-ic"><Icon name="clock" size={34} /></span>
+        <h2>Esta pantalla todavía no está disponible</h2>
+        <p>{m.blocked ?? "Forma parte del alcance de Plannio y aún no se ha desarrollado en esta versión."}</p>
+        <BlockedFlag>{m.blocked ? "Espera un trámite o una decisión" : "Pendiente de desarrollo"}</BlockedFlag>
       </section>
     </>
   );

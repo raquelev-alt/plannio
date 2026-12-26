@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHead } from "@/components/shell";
 import { useSession } from "@/components/session";
-import { useAction } from "@/components/ui";
+import { Icon, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
 
 const STEPS: [string, string, string, string][] = [
@@ -25,15 +25,17 @@ export default function Bienvenida() {
   return (
     <>
       <PageHead title="Te damos la bienvenida a Plannio" text="Cuatro pasos para dejar tu agencia lista. Puedes volver cuando quieras." />
-      <section className="panel">
-        <ol className="steps">{STEPS.map(([t], i) => <li key={t} className={step === i + 1 ? "cur" : step > i + 1 ? "done" : ""} aria-current={step === i + 1 ? "step" : undefined}><span>{i + 1}</span>{t}</li>)}</ol>
-        <h2>{STEPS[step - 1]![0]}</h2><p className="muted">{STEPS[step - 1]![1]}</p>
-        <div className="row-actions">
-          <Link className="btn primary" href={STEPS[step - 1]![2]}>{STEPS[step - 1]![3]}</Link>
-          {step > 1 && <button className="btn" onClick={() => go(step - 1)}>Atrás</button>}
-          {step < 4 ? <button className="btn" onClick={() => go(step + 1)}>Siguiente paso</button> : <button className="btn" onClick={() => { go(5); router.push("/app/resumen"); }}>Terminar</button>}
-        </div>
-      </section>
+      <ol className="wel">{STEPS.map(([t, text, href, action], i) => {
+        const n = i + 1, state = step === n ? "cur" : step > n ? "done" : "";
+        return (
+          <li key={t} className={state} aria-current={step === n ? "step" : undefined}>
+            <span className="wel-n">{state === "done" ? <Icon name="check" size={20} /> : n}</span>
+            <div className="grow"><h2>{t}</h2><p>{text}</p>
+              {step === n && <div className="row-actions"><Link className="btn primary" href={href}>{action}</Link>{n > 1 && <button className="btn" onClick={() => go(n - 1)}>Atrás</button>}{n < 4 ? <button className="btn" onClick={() => go(n + 1)}>Siguiente paso</button> : <button className="btn" onClick={() => { go(5); router.push("/app/resumen"); }}>Terminar</button>}</div>}
+            </div>
+          </li>
+        );
+      })}</ol>
     </>
   );
 }

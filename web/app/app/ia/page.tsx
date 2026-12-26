@@ -24,16 +24,16 @@ export default function Ia() {
       <Load q={q} empty={(d) => (d.data.length === 0 ? <Empty title="Aún no hay análisis" text={`Esta marca tiene ${d.quota.limit - d.quota.used} de ${d.quota.limit} análisis disponibles este mes.`} /> : null)}>
         {(d) => (
           <div className="stack">
-            <p className="notice">{d.demo && <DemoFlag>DEMO · IA de prueba</DemoFlag>}<span>Usados este mes: <b className="num">{d.quota.used} de {d.quota.limit}</b>.{d.demo ? " Los textos son de ejemplo: no los generó un modelo real ni reflejan los datos de la marca." : ""}</span></p>
+            <div className="quota"><div className="grow"><b>{d.quota.used} de {d.quota.limit} análisis usados este mes</b><div className="meter" role="img" aria-label={`${d.quota.used} de ${d.quota.limit}`}>{Array.from({ length: d.quota.limit }, (_, i) => <i key={i} className={i < d.quota.used ? "on" : ""} />)}</div></div>{d.demo && <p><DemoFlag>DEMO</DemoFlag><span>Los textos son de ejemplo: no los generó un modelo real ni reflejan los datos de la marca.</span></p>}</div>
             {d.data.map((a) => (
-              <section className="panel" key={a.id}>
-                <div className="panel-h"><h2 className="grow">{date(a.period_start)} – {date(a.period_end)}</h2><span className="pill ink">IA</span></div>
-                <p>{a.summary}</p>
+              <section className="panel ai" key={a.id}>
+                <div className="panel-h"><h2 className="grow">{date(a.period_start)} al {date(a.period_end)}</h2><span className="pill ink"><Icon name="spark" size={13} />{d.demo ? "IA de prueba" : "Generado con IA"}</span></div>
+                <p className="ai-sum">{a.summary}</p>
                 <div className="grid cols-2">
-                  <div><b>Lo que funcionó</b><ul>{(a.worked ?? []).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
-                  <div><b>Lo que no funcionó</b><ul>{(a.not_worked ?? []).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
+                  <div className="ai-box good"><h3><Icon name="check" size={17} />Lo que funcionó</h3><ul>{(a.worked ?? []).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
+                  <div className="ai-box bad"><h3><Icon name="alert" size={17} />Lo que no funcionó</h3><ul>{(a.not_worked ?? []).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
                 </div>
-                {a.recommendations.length > 0 && <><b>Recomendaciones</b><ul>{a.recommendations.map((r) => <li key={r.id}><b>{r.title}.</b> {r.detail}{r.stage_required === 2 ? " (requiere la operación de anuncios, etapa 2)" : ""}</li>)}</ul></>}
+                {a.recommendations.length > 0 && <div className="ai-rec"><h3>Qué conviene hacer</h3><ol>{a.recommendations.map((r) => <li key={r.id}><div><b>{r.title}</b><p>{r.detail}{r.stage_required === 2 ? " Requiere la operación de anuncios (etapa 2)." : ""}</p></div></li>)}</ol></div>}
               </section>
             ))}
           </div>

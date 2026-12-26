@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Editor } from "@/components/composer/editor";
-import { blank, fromDetail, type Draft } from "@/components/composer/model";
+import { blank, fromDetail, type Draft, type Media } from "@/components/composer/model";
 import type { Detail } from "@/components/content-detail";
 import { Empty, ErrorState, NoPermission, Skeleton, useApi } from "@/components/ui";
 import { useSession } from "@/components/session";
@@ -26,7 +26,10 @@ export default function Publicar() {
       const wanted = p.get("marca") ?? sessionStorage.getItem("pln_marca");
       const day = p.get("fecha") ?? "";
       setPast(/^\d{4}-\d{2}-\d{2}$/.test(day) && day < today());
-      setStart(blank((list.find((b) => b.id === wanted) ?? list[0]!).id, p));
+      const draft = blank((list.find((b) => b.id === wanted) ?? list[0]!).id, p), asset = p.get("medio");
+      // Desde la biblioteca se llega con el archivo elegido. Si ya no existe, el creador abre sin él.
+      if (asset) api<{ data: Media[] }>("/media?brand_id=" + draft.brand).then((r) => r.data.filter((m) => m.id === asset)).catch(() => []).then((media) => setStart({ ...draft, media }));
+      else setStart(draft);
       return;
     }
     api<Detail>("/content/" + encodeURIComponent(edit)).then((d) => (d.can.edit ? setStart(fromDetail(d)) : setError("Esta publicación ya no se puede editar en su estado actual."))).catch((e) => setError(e instanceof ApiError ? e.message : "Ocurrió un error."));

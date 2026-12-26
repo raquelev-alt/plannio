@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { PageHead } from "@/components/shell";
-import { BlockedFlag, Field, Load, useAction, useApi } from "@/components/ui";
+import { BlockedFlag, Field, Icon, Load, useAction, useApi } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Settings = {
@@ -11,6 +11,8 @@ type Settings = {
   alert_rules: { id: string; kind: string; threshold: string | null; is_active: boolean }[];
 };
 const RULE: Record<string, string> = { reach_drop: "Caída del alcance (%)", cost_per_result_spike: "Subida del costo por resultado (%)", connection_expiring: "Conexión por vencer", keyword_waste: "Palabras clave que gastan sin convertir (S/)", post_outperform: "Publicación que supera el promedio (%)", commercial_date: "Fecha comercial próxima", sc_issue: "Problema en Search Console" };
+
+const SECTIONS = [["agencia", "Datos de la agencia", "store"], ["marca-blanca", "Marca blanca", "globe"], ["alertas", "Reglas de alertas", "bell"]] as const;
 
 // CFG-01, CFG-02 y CFG-04 · Datos de la agencia, marca blanca (logo, color, nombre visible) y reglas de alertas.
 export default function Configuracion() {
@@ -30,35 +32,37 @@ export default function Configuracion() {
       <PageHead title="Configuración" text="Datos de tu agencia y cómo la ven tus clientes." />
       <Load q={q}>
         {(d) => (
-          <div className="grid cols-2">
-            <section className="panel cfg-form"><div className="panel-h"><h2 className="grow">Datos de la agencia</h2></div>
-              <form onSubmit={saveA} noValidate>
-                <Field label="Nombre" id="cf-n"><input className="input" id="cf-n" value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} /></Field>
-                <Field label="Razón social" id="cf-l"><input className="input" id="cf-l" value={a.legal_name} onChange={(e) => setA({ ...a, legal_name: e.target.value })} /></Field>
-                <Field label="RUC" id="cf-r" hint="11 dígitos"><input className="input" id="cf-r" inputMode="numeric" maxLength={11} value={a.tax_id} onChange={(e) => setA({ ...a, tax_id: e.target.value.replace(/\D/g, "") })} /></Field>
-                <p className="fhint">Zona horaria: {d.agency.timezone} · Portal: {d.agency.slug}</p>
-                <button className="btn primary" disabled={busy}>Guardar</button>
-              </form>
-            </section>
-            <section className="panel cfg-form"><div className="panel-h"><h2 className="grow">Marca blanca</h2></div>
-              <form onSubmit={saveB} noValidate>
-                <Field label="Nombre visible para tus clientes" id="cf-d"><input className="input" id="cf-d" value={b.display_name} onChange={(e) => setB({ ...b, display_name: e.target.value })} /></Field>
-                <Field label="Color principal" id="cf-c"><input id="cf-c" type="color" value={b.primary_color} onChange={(e) => setB({ ...b, primary_color: e.target.value })} style={{ width: 64, height: 40 }} /></Field>
-                <Field label="Pie de los reportes" id="cf-f"><input className="input" id="cf-f" value={b.report_footer} onChange={(e) => setB({ ...b, report_footer: e.target.value })} maxLength={300} /></Field>
-                <div style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 12, marginBottom: 14 }} aria-label="Vista previa"><span className="lbl">Vista previa</span><div className="row-actions"><span className="u-av" style={{ background: b.primary_color, color: "#fff" }} aria-hidden="true">{b.display_name.slice(0, 2).toUpperCase()}</span><b>{b.display_name}</b></div></div>
-                <button className="btn primary" disabled={busy}>Guardar</button>
-              </form>
-              <p className="notice" style={{ marginTop: 14 }}><BlockedFlag>Pendiente</BlockedFlag><span>El logo, el dominio propio y el correo con tu dominio (plan Pro) aún no están disponibles en esta versión.</span></p>
-            </section>
-            <section className="panel span-2"><div className="panel-h"><h2 className="grow">Reglas de alertas</h2></div>
-              {d.alert_rules.map((r) => (
-                <div className="row-actions" key={r.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-                  <label className="check grow"><input type="checkbox" checked={r.is_active} onChange={(e) => run(() => api("/settings/alert-rules/" + r.id, { method: "PUT", body: { is_active: e.target.checked, threshold: r.threshold } }).then(q.reload), "Regla actualizada")} /> {RULE[r.kind] ?? r.kind}</label>
-                  {r.threshold !== null && <span className="num">{Number(r.threshold)}</span>}
+          <div className="cfg">
+            <nav className="cfg-nav" aria-label="Secciones de configuración">{SECTIONS.map(([k, t, ic]) => <a key={k} href={"#" + k}><Icon name={ic} size={17} />{t}</a>)}</nav>
+            <div className="cfg-main">
+              <section className="panel" id="agencia"><div className="panel-h"><div><h2>Datos de la agencia</h2><p>Se usan en tus comprobantes y en los documentos legales.</p></div></div>
+                <form onSubmit={saveA} noValidate>
+                  <div className="form-2"><Field label="Nombre" id="cf-n"><input className="input" id="cf-n" value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} /></Field>
+                    <Field label="RUC" id="cf-r" hint="11 dígitos"><input className="input" id="cf-r" inputMode="numeric" maxLength={11} value={a.tax_id} onChange={(e) => setA({ ...a, tax_id: e.target.value.replace(/\D/g, "") })} /></Field></div>
+                  <Field label="Razón social" id="cf-l"><input className="input" id="cf-l" value={a.legal_name} onChange={(e) => setA({ ...a, legal_name: e.target.value })} /></Field>
+                  <dl className="facts"><div><dt>Zona horaria</dt><dd>{d.agency.timezone}</dd></div><div><dt>Portal de clientes</dt><dd>{d.agency.slug}</dd></div></dl>
+                  <div className="save"><button className="btn primary" disabled={busy}>Guardar</button></div>
+                </form>
+              </section>
+              <section className="panel" id="marca-blanca"><div className="panel-h"><div><h2>Marca blanca</h2><p>Cómo ven tu agencia los clientes que entran al portal.</p></div></div>
+                <div className="cfg-two">
+                  <form onSubmit={saveB} noValidate>
+                    <Field label="Nombre visible para tus clientes" id="cf-d"><input className="input" id="cf-d" value={b.display_name} onChange={(e) => setB({ ...b, display_name: e.target.value })} /></Field>
+                    <Field label="Color principal" id="cf-c"><input id="cf-c" type="color" value={b.primary_color} onChange={(e) => setB({ ...b, primary_color: e.target.value })} /></Field>
+                    <Field label="Pie de los reportes" id="cf-f"><input className="input" id="cf-f" value={b.report_footer} onChange={(e) => setB({ ...b, report_footer: e.target.value })} maxLength={300} /></Field>
+                    <div className="save"><button className="btn primary" disabled={busy}>Guardar</button></div>
+                  </form>
+                  <figure className="wl" aria-label="Vista previa del portal"><div className="wl-top"><span style={{ background: b.primary_color }}>{b.display_name.slice(0, 2).toUpperCase()}</span><b>{b.display_name || "Tu agencia"}</b></div><div className="wl-body"><i /><i /><div><u /><u /><u /></div><em style={{ background: b.primary_color }} /></div><figcaption>{b.report_footer || "Así se verá el portal de tus clientes"}</figcaption></figure>
                 </div>
-              ))}
-              <p className="fhint">Las alertas automáticas se generan cuando la sincronización de métricas esté activa (pendiente).</p>
-            </section>
+                <p className="notice" style={{ margin: "18px 0 0" }}><BlockedFlag>Pendiente</BlockedFlag><span>El logo, el dominio propio y el correo con tu dominio (plan Pro) aún no están disponibles en esta versión.</span></p>
+              </section>
+              <section className="panel" id="alertas"><div className="panel-h"><div><h2>Reglas de alertas</h2><p>Qué situaciones quieres que Plannio te avise.</p></div></div>
+                <ul className="plain">{d.alert_rules.map((r) => (
+                  <li key={r.id}><label className="tgl"><input type="checkbox" checked={r.is_active} onChange={(e) => run(() => api("/settings/alert-rules/" + r.id, { method: "PUT", body: { is_active: e.target.checked, threshold: r.threshold } }).then(q.reload), "Regla actualizada")} /><i aria-hidden="true" /><span>{RULE[r.kind] ?? r.kind}</span></label>{r.threshold !== null && <b className="num">{Number(r.threshold)}</b>}</li>
+                ))}</ul>
+                <p className="fhint">Las alertas automáticas se generan cuando la sincronización de métricas esté activa (pendiente).</p>
+              </section>
+            </div>
           </div>
         )}
       </Load>
