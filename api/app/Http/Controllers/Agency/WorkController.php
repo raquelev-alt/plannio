@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Agency;
 
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
+use App\Support\MediaStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /** EQP-01/02, MED-01..03, NOT-01, NOT-03 · Tareas, biblioteca, avisos y búsqueda. */
 final class WorkController extends Controller
@@ -123,18 +123,7 @@ final class WorkController extends Controller
             'file' => ['required', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/quicktime'],
         ], ['file.mimetypes' => 'Formato no admitido. Sube una imagen (JPG, PNG, WebP) o un video (MP4, MOV).', 'file.max' => 'El archivo supera los 50 MB.']);
         $this->needBrand('media.import', $d['brand_id'], 'work');
-        $file = $request->file('file');
-        $mime = (string) $file->getMimeType();
-        $kind = str_starts_with($mime, 'video/') ? 'video' : 'image';
-        $disk = (string) config('filesystems.default');
-        $tenant = $this->access()->tenantId;
-        $path = "agencias/$tenant/marcas/{$d['brand_id']}/".Str::uuid().'.'.($file->guessExtension() ?: 'bin');
-        Storage::disk($disk)->put($path, (string) file_get_contents($file->getRealPath()));
-        [$w, $h] = $kind === 'image' ? (@getimagesize($file->getRealPath()) ?: [null, null]) : [null, null];
-        $fileId = DB::selectOne("INSERT INTO files (tenant_id, disk, path, original_name, mime_type, size_bytes, checksum_sha256, source, uploaded_by) VALUES (?,?,?,?,?,?,?,'upload',?) RETURNING id",
-            [$tenant, $disk, $path, mb_substr($file->getClientOriginalName(), 0, 200), $mime, $file->getSize(), hash_file('sha256', $file->getRealPath()), $this->access()->membershipId])->id;
-        $row = DB::selectOne("INSERT INTO media_assets (tenant_id, brand_id, file_id, source, name, kind, width, height, created_by) VALUES (?,?,?,'upload',?,?,?,?,?) RETURNING id, name, kind",
-            [$tenant, $d['brand_id'], $fileId, mb_substr(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 0, 120) ?: 'Archivo', $kind, $w, $h, $this->access()->membershipId]);
+        $row = MediaStore::save($request->file('file'), $d['brand_id'], $this->access()->membershipId);
 
         return response()->json($row, 201);
     }

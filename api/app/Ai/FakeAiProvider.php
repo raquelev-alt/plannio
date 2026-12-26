@@ -39,4 +39,24 @@ final class FakeAiProvider implements AiProvider
             outputTokens: 650,
         );
     }
+
+    /** Mismas reglas de adaptación del prototipo v16; no llama a ningún servicio. */
+    public function adapt(string $text, array $limits, string $brandName, array $hashtags): array
+    {
+        $first = preg_split('/(?<=[.!?])\s/u', $text)[0] ?? $text;
+        $tags = fn (int $n) => $hashtags === [] ? '' : implode(' ', array_slice($hashtags, 0, $n));
+        $out = [];
+        foreach ($limits as $network => $limit) {
+            [$body, $end] = match ($network) {
+                'instagram' => [$text, $tags(4) === '' ? '' : "\n\n" . $tags(4)],
+                'facebook' => [$text, "\n\nEscríbenos para más información."],
+                'linkedin' => ["Novedades de $brandName: $text", ''],
+                'tiktok' => [$first, $tags(2) === '' ? '' : ' ' . $tags(2)],
+                'youtube' => [mb_substr($first, 0, 95), ''],
+                default => [mb_substr($text, 0, 300), ''],
+            };
+            $out[$network] = mb_substr($body, 0, $limit - mb_strlen($end)) . $end;
+        }
+        return ['texts' => $out, 'inputTokens' => 200 + intdiv(mb_strlen($text), 4), 'outputTokens' => intdiv(array_sum(array_map('mb_strlen', $out)), 4)];
+    }
 }

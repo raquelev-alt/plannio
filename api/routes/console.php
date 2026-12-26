@@ -3,6 +3,7 @@
 use App\Connections\Jobs\CheckTokenExpiryJob;
 use App\Jobs\DispatchCrmOutboxJob;
 use App\Publishing\Jobs\DispatchDuePublicationsJob;
+use App\Publishing\Jobs\GenerateRecurringContentJob;
 use App\Support\SecurityLog;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::job(new DispatchDuePublicationsJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new GenerateRecurringContentJob)->hourly()->withoutOverlapping();
 Schedule::job(new CheckTokenExpiryJob)->everySixHours()->withoutOverlapping();
 Schedule::job(new DispatchCrmOutboxJob)->everyMinute()->withoutOverlapping();
 // MET-01 (sincronización de métricas cada 4 horas) queda pendiente: SyncAllAccountsJob aún no existe.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Agency\BrandController;
+use App\Http\Controllers\Agency\CalendarController;
 use App\Http\Controllers\Agency\ConnectionController;
 use App\Http\Controllers\Agency\ContentController;
 use App\Http\Controllers\Agency\InsightController;
@@ -101,6 +102,15 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('team/invitations/{invitation}', [TeamController::class, 'revokeInvitation']);
         Route::put('team/{membership}', [TeamController::class, 'update']);
 
+        Route::get('calendar/dates', [CalendarController::class, 'dates']);
+        Route::get('campaigns', [CalendarController::class, 'campaigns']);
+        Route::post('campaigns', [CalendarController::class, 'storeCampaign']);
+        Route::get('brands/{brand}/best-times', [CalendarController::class, 'bestTimes']);
+        Route::post('content/adapt', [CalendarController::class, 'adapt']);
+        Route::post('content/import/preview', [CalendarController::class, 'previewImport']);
+        Route::post('content/import', [CalendarController::class, 'import']);
+        Route::post('content/import/undo', [CalendarController::class, 'undoImport']);
+
         Route::get('content', [ContentController::class, 'index']);
         Route::post('content', [ContentController::class, 'store']);
         Route::get('content/{content}', [ContentController::class, 'show']);
@@ -113,6 +123,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('content/{content}/restore', [ContentController::class, 'restore']);
         Route::post('content/{content}/duplicate', [ContentController::class, 'duplicate']);
         Route::post('content/{content}/request-approval', [ContentController::class, 'requestApproval']);
+        Route::post('content/{content}/remind', [ContentController::class, 'remind']);
         Route::post('content/{content}/approve', [ContentController::class, 'approve']);
         Route::post('content/{content}/request-changes', [ContentController::class, 'requestChanges']);
         Route::post('content/{content}/comments', [ContentController::class, 'comment']);
