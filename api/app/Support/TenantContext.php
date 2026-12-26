@@ -35,6 +35,26 @@ final class TenantContext
         }
     }
 
+    /**
+     * Guarda lo hecho hasta ahora en la petición, ejecuta $fn sin transacción abierta y abre otra para continuar.
+     * Para llamadas externas que no se pueden deshacer (publicar en una red): si algo falla después, lo ya guardado
+     * sigue contando la verdad.
+     */
+    public static function afterCommitting(callable $fn): void
+    {
+        $tenant = self::requireId();
+        if (DB::transactionLevel() !== 1) {
+            throw new \LogicException('afterCommitting solo se usa en el nivel superior de la petición.');
+        }
+        DB::commit();
+        try {
+            $fn();
+        } finally {
+            DB::beginTransaction();
+            DB::select("SELECT set_config('app.tenant_id', ?, true)", [$tenant]);
+        }
+    }
+
     public static function id(): ?string
     {
         return self::$current;

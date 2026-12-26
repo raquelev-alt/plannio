@@ -1,6 +1,5 @@
 <?php
 
-use App\Integrations\Data\OAuthTokens;
 use App\Integrations\Fake\FakeConnector;
 use App\Jobs\DispatchCrmOutboxJob;
 use App\Publishing\Jobs\PublishVariantJob;
@@ -8,15 +7,6 @@ use App\Publishing\RetryPolicy;
 use App\Support\TenantContext;
 use App\Support\TokenVault;
 use Illuminate\Support\Facades\DB;
-
-function withTokens(array $a): void
-{
-    TenantContext::run($a['tenant'], function () use ($a) {
-        foreach ($a['accounts'] as $id) {
-            app(TokenVault::class)->store($id, $a['tenant'], new OAuthTokens('fake-access-prueba', 'fake-refresh', new DateTimeImmutable('+30 days'), ['fake']));
-        }
-    });
-}
 
 it('APR-01/02 flujo completo: borrador → aprobación → cambios → aprobación → programada', function () {
     $a = agency();
@@ -101,7 +91,8 @@ it('PUB-04/06 mover, cancelar y deshacer; y la edición simultánea no pisa camb
     $undo = as_($a, 'designer')->postJson("/api/content/$id/cancel")->assertOk()->json('undo');
     expect($undo)->toBe("/content/$id/restore");
     as_($a, 'designer')->postJson("/api/content/$id/restore")->assertOk();
-    $item = as_($a, 'designer')->getJson("/api/content/$id")->assertJsonPath('status', 'draft');
+    // PUB-06: «Deshacer» devuelve el estado anterior, no un borrador.
+    $item = as_($a, 'designer')->getJson("/api/content/$id")->assertJsonPath('status', 'scheduled');
     $v = $item->json('lock_version');
     as_($a, 'designer')->putJson("/api/content/$id", ['title' => 'Primera edición', 'lock_version' => $v])->assertOk();
     as_($a, 'admin')->putJson("/api/content/$id", ['title' => 'Edición vieja', 'lock_version' => $v])->assertStatus(409);
@@ -112,12 +103,13 @@ it('PUB-04/06 mover, cancelar y deshacer; y la edición simultánea no pisa camb
     as_($a, 'admin')->postJson("/api/content/$id/restore")->assertOk();
 });
 
-it('EQP-05 duplica a otras marcas como borrador sin arrastrar las cuentas de la marca original', function () {
+it('EQP-05 duplica a otras marcas como borrador y usa solo las cuentas de cada marca de destino', function () {
     $a = agency();
     $id = draft($a);
     $ids = as_($a, 'designer')->postJson("/api/content/$id/duplicate", ['brand_ids' => $a['brands']])->assertCreated()->json('ids');
     expect($ids)->toHaveCount(2);
-    as_($a, 'designer')->getJson("/api/content/{$ids[1]}")->assertJsonPath('status', 'draft')->assertJsonPath('brand_id', $a['brands'][1])->assertJsonCount(0, 'variants');
+    as_($a, 'designer')->getJson("/api/content/{$ids[1]}")->assertJsonPath('status', 'draft')->assertJsonPath('brand_id', $a['brands'][1])
+        ->assertJsonCount(1, 'variants')->assertJsonPath('variants.0.social_account_id', $a['accounts'][1]);
 });
 
 it('CON-01 conectar en modo de prueba guarda los tokens cifrados y la API nunca los devuelve', function () {

@@ -4,8 +4,10 @@ namespace App\Publishing\Jobs;
 
 use App\Integrations\ConnectorRegistry;
 use App\Integrations\Data\PublishRequest;
+use App\Integrations\Data\PublishResult;
 use App\Integrations\Exceptions\RateLimitedException;
 use App\Publishing\PlatformRateLimiter;
+use App\Publishing\RetryDecision;
 use App\Publishing\RetryPolicy;
 use App\Support\TenantContext;
 use App\Support\TokenVault;
@@ -15,6 +17,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Publica UNA variante (una red) de una publicación.
@@ -38,77 +41,126 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
         return $this->variantId;   // nunca dos jobs de la misma variante a la vez
     }
 
+    /**
+     * Tres pasos separados: 1) tomar la variante y guardarlo, 2) llamar a la red sin transacción abierta,
+     * 3) guardar el resultado. Si el proceso muere entre 2 y 3, la variante queda en «publishing» y nadie la
+     * vuelve a publicar: DispatchDuePublicationsJob la marca para revisión en vez de arriesgar un duplicado.
+     */
     public function handle(ConnectorRegistry $registry, RetryPolicy $policy, PlatformRateLimiter $limiter, TokenVault $vault): void
     {
-        TenantContext::run($this->tenantId, function () use ($registry, $policy, $limiter, $vault) {
-            // 1) Tomar la variante con bloqueo; si otro proceso la tomó o ya no está pendiente, salir.
-            $v = DB::selectOne(<<<SQL
-                SELECT cv.*, ci.base_text, ci.first_comment, sa.external_account_id, sa.platform_code AS account_platform
-                FROM content_variants cv
-                JOIN content_items ci ON ci.tenant_id = cv.tenant_id AND ci.id = cv.content_item_id
-                JOIN social_accounts sa ON sa.tenant_id = cv.tenant_id AND sa.id = cv.social_account_id
-                WHERE cv.id = ? AND cv.status IN ('scheduled','retrying')
-                FOR UPDATE OF cv SKIP LOCKED
-            SQL, [$this->variantId]);
-            if (!$v) {
-                return;
-            }
-            $attemptNo = $v->attempts + 1;
-            DB::update("UPDATE content_variants SET status = 'publishing', attempts = ? WHERE id = ?", [$attemptNo, $v->id]);
+        $v = TenantContext::run($this->tenantId, fn () => $this->claim($limiter));
+        if ($v === null) {
+            return;
+        }
+        $started = microtime(true);
+        $result = null;
+        $error = null;
+        try {
+            [$connector, $tokens, $publish] = TenantContext::run($this->tenantId, fn () => $this->prepare($v, $registry, $vault));
+            $result = $connector->publish($tokens, $publish);
+        } catch (\Throwable $e) {
+            $error = $e;
+        }
 
-            $settings = (array) DB::selectOne('SELECT * FROM integration_settings WHERE platform_code = ?', [$v->platform_code]);
-            $settings += $vault->integrationSecrets($v->platform_code);
-            $connector = $registry->for($v->platform_code, $settings);
-            $idempotencyKey = $v->id . ':' . $attemptNo;
-            $started = microtime(true);
+        try {
+            TenantContext::run($this->tenantId, fn () => $error === null
+                ? $this->recordSuccess($v, $result, $started)
+                : $this->recordFailure($v, $error, $policy->decide($error, $v->attempt_no), $started));
+        } catch (\Throwable $e) {
+            Log::critical('No se pudo guardar el resultado de una publicación', ['variant' => $v->id, 'published' => $error === null, 'external_post_id' => $result?->externalPostId]);
+            throw $e;
+        }
+    }
 
-            try {
-                $limiter->reserve($v->platform_code, $v->external_account_id,
-                    $settings['project_daily_publish_limit'] ?? null, $settings['account_daily_publish_limit'] ?? null, new \DateTimeImmutable());
+    /** Toma la variante con bloqueo. Devuelve null si ya no corresponde publicarla o si hay que esperar cupo. */
+    private function claim(PlatformRateLimiter $limiter): ?object
+    {
+        $tenant = DB::selectOne('SELECT status FROM current_tenant_row()');
+        if ($tenant === null || in_array($tenant->status, ['suspended', 'cancelled'], true)) {
+            return null;
+        }
+        $v = DB::selectOne(<<<SQL
+            SELECT cv.*, ci.base_text, ci.first_comment, sa.external_account_id
+            FROM content_variants cv
+            JOIN content_items ci ON ci.tenant_id = cv.tenant_id AND ci.id = cv.content_item_id
+            JOIN brands b ON b.tenant_id = ci.tenant_id AND b.id = ci.brand_id
+            JOIN social_accounts sa ON sa.tenant_id = cv.tenant_id AND sa.id = cv.social_account_id
+            WHERE cv.id = ? AND cv.status IN ('scheduled','retrying')
+              AND ci.deleted_at IS NULL AND b.deleted_at IS NULL AND b.status <> 'archived'
+            FOR UPDATE OF cv SKIP LOCKED
+        SQL, [$this->variantId]);
+        if (!$v) {
+            return null;
+        }
+        $limits = DB::selectOne('SELECT project_daily_publish_limit, account_daily_publish_limit FROM integration_settings WHERE platform_code = ?', [$v->platform_code]);
+        try {
+            $limiter->reserve($v->platform_code, $v->external_account_id, $limits->project_daily_publish_limit ?? null, $limits->account_daily_publish_limit ?? null, new \DateTimeImmutable());
+        } catch (RateLimitedException $e) {
+            // Tope propio: no se llamó a la red, así que no gasta un intento. Espera a que se renueve el cupo.
+            DB::update("UPDATE content_variants SET status = 'retrying', next_retry_at = now() + make_interval(secs => ?), last_error = ? WHERE id = ?",
+                [(int) $e->retryAfterSeconds, mb_substr($e->getMessage(), 0, 500), $v->id]);
+            return null;
+        }
+        $v->attempt_no = $v->attempts + 1;
+        DB::update("UPDATE content_variants SET status = 'publishing', attempts = ?, next_retry_at = NULL WHERE id = ?", [$v->attempt_no, $v->id]);
+        return $v;
+    }
 
-                $result = $connector->publish($vault->tokensFor($v->social_account_id), new PublishRequest(
-                    idempotencyKey: $idempotencyKey,
-                    externalAccountId: $v->external_account_id,
-                    format: $v->format,
-                    text: $v->text_override ?? $v->base_text,
-                    mediaUrls: $this->mediaUrls($v->content_item_id),
-                    firstComment: $v->first_comment,
-                    ctaType: $v->cta_type,
-                    ctaUrl: $v->cta_url,
-                    platformOptions: $this->platformOptions($v),
-                ));
+    /** @return array{0:\App\Integrations\Contracts\PlatformConnector,1:\App\Integrations\Data\OAuthTokens,2:PublishRequest} */
+    private function prepare(object $v, ConnectorRegistry $registry, TokenVault $vault): array
+    {
+        $settings = (array) DB::selectOne('SELECT * FROM integration_settings WHERE platform_code = ?', [$v->platform_code]);
+        $settings += $vault->integrationSecrets($v->platform_code);
+        return [$registry->for($v->platform_code, $settings), $vault->tokensFor($v->social_account_id), new PublishRequest(
+            idempotencyKey: $this->key($v),
+            externalAccountId: $v->external_account_id,
+            format: $v->format,
+            text: $v->text_override ?? $v->base_text,
+            mediaUrls: $this->mediaUrls($v->content_item_id),
+            firstComment: $v->first_comment,
+            ctaType: $v->cta_type,
+            ctaUrl: $v->cta_url,
+            platformOptions: $this->platformOptions($v),
+        )];
+    }
 
-                $this->recordAttempt($v, $attemptNo, $idempotencyKey, 'success', $result->externalPostId, null, null, $started);
-                $postId = DB::selectOne(<<<SQL
-                    INSERT INTO external_posts (tenant_id, social_account_id, external_post_id, content_variant_id, permalink, published_at, format)
-                    VALUES (?, ?, ?, ?, ?, now(), ?)
-                    ON CONFLICT (tenant_id, social_account_id, external_post_id) DO UPDATE SET content_variant_id = EXCLUDED.content_variant_id
-                    RETURNING id
-                SQL, [$v->tenant_id, $v->social_account_id, $result->externalPostId, $v->id, $result->permalink, $v->format])->id;
-                DB::update("UPDATE content_variants SET status = 'published', published_at = now(), next_retry_at = NULL, last_error = NULL, external_post_ref = ? WHERE id = ?", [$postId, $v->id]);
-            } catch (\Throwable $e) {
-                $decision = $policy->decide($e, $attemptNo);
-                $outcome = $decision->retry ? 'retryable_error' : 'fatal_error';
-                $this->recordAttempt($v, $attemptNo, $idempotencyKey, $outcome, null, class_basename($e), $e->getMessage(), $started,
-                    property_exists($e, 'httpStatus') ? $e->httpStatus : null);
+    private function recordSuccess(object $v, PublishResult $result, float $started): void
+    {
+        $this->recordAttempt($v, $v->attempt_no, $this->key($v), 'success', $result->externalPostId, null, null, $started);
+        $postId = DB::selectOne(<<<SQL
+            INSERT INTO external_posts (tenant_id, social_account_id, external_post_id, content_variant_id, permalink, published_at, format)
+            VALUES (?, ?, ?, ?, ?, now(), ?)
+            ON CONFLICT (tenant_id, social_account_id, external_post_id) DO UPDATE SET content_variant_id = EXCLUDED.content_variant_id
+            RETURNING id
+        SQL, [$v->tenant_id, $v->social_account_id, $result->externalPostId, $v->id, $result->permalink, $v->format])->id;
+        DB::update("UPDATE content_variants SET status = 'published', published_at = now(), next_retry_at = NULL, last_error = NULL, external_post_ref = ? WHERE id = ?", [$postId, $v->id]);
+        DB::select('SELECT refresh_content_item_status(?)', [$v->content_item_id]);
+    }
 
-                DB::update('UPDATE content_variants SET status = ?, next_retry_at = ?, last_error = ? WHERE id = ?', [
-                    $decision->variantStatus,
-                    $decision->retry ? now()->addSeconds($decision->delaySeconds) : null,
-                    mb_substr($e->getMessage(), 0, 500),
-                    $v->id,
-                ]);
-                if ($decision->requiresAdminAction) {
-                    DB::update(<<<SQL
-                        UPDATE social_accounts SET admin_action_required = true,
-                          admin_action_reason = ?, admin_action_since = COALESCE(admin_action_since, now()),
-                          status = CASE WHEN ? = 'token_expired' THEN 'expired' ELSE status END
-                        WHERE id = ?
-                    SQL, [$decision->reason === 'token_expired' ? 'token_expired' : 'platform_restriction', $decision->reason, $v->social_account_id]);
-                }
-            }
-            DB::update('SELECT refresh_content_item_status(?)', [$v->content_item_id]);
-        });
+    private function recordFailure(object $v, \Throwable $e, RetryDecision $decision, float $started): void
+    {
+        $this->recordAttempt($v, $v->attempt_no, $this->key($v), $decision->retry ? 'retryable_error' : 'fatal_error', null, class_basename($e), $e->getMessage(), $started,
+            property_exists($e, 'httpStatus') ? $e->httpStatus : null);
+        DB::update('UPDATE content_variants SET status = ?, next_retry_at = ?, last_error = ? WHERE id = ?', [
+            $decision->variantStatus,
+            $decision->retry ? now()->addSeconds($decision->delaySeconds) : null,
+            mb_substr($e->getMessage(), 0, 500),
+            $v->id,
+        ]);
+        if ($decision->requiresAdminAction) {
+            DB::update(<<<SQL
+                UPDATE social_accounts SET admin_action_required = true,
+                  admin_action_reason = ?, admin_action_since = COALESCE(admin_action_since, now()),
+                  status = CASE WHEN ? = 'token_expired' THEN 'expired' ELSE status END
+                WHERE id = ?
+            SQL, [$decision->reason === 'token_expired' ? 'token_expired' : 'platform_restriction', $decision->reason, $v->social_account_id]);
+        }
+        DB::select('SELECT refresh_content_item_status(?)', [$v->content_item_id]);
+    }
+
+    private function key(object $v): string
+    {
+        return $v->id . ':' . $v->attempt_no;
     }
 
     private function recordAttempt(object $v, int $no, string $key, string $outcome, ?string $postId, ?string $code, ?string $msg, float $started, ?int $http = null): void

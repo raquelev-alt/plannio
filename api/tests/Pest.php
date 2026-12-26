@@ -1,6 +1,9 @@
 <?php
 
+use App\Integrations\Data\OAuthTokens;
 use App\Models\User;
+use App\Support\TenantContext;
+use App\Support\TokenVault;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -93,4 +96,20 @@ function draft(array $agency, int $brand = 0, string $as = 'designer', array $ex
 function demoPassword(): string
 {
     return (string) config('plannio.demo.password');
+}
+
+/** Guarda credenciales de prueba para que las cuentas de la agencia puedan publicar con el conector de prueba. */
+function withTokens(array $a): void
+{
+    TenantContext::run($a['tenant'], function () use ($a) {
+        foreach ($a['accounts'] as $id) {
+            app(TokenVault::class)->store($id, $a['tenant'], new OAuthTokens('fake-access-prueba', 'fake-refresh', new DateTimeImmutable('+30 days'), ['fake']));
+        }
+    });
+}
+
+/** Consulta directa para comprobar lo que quedó guardado (conexión de plataforma, sin pasar por la API). */
+function row(string $sql, array $args = []): ?object
+{
+    return DB::connection('platform')->selectOne($sql, $args);
 }

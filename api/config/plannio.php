@@ -35,6 +35,7 @@ return [
         'max_delay_seconds' => 7200,     // nunca más de 2 horas entre intentos
         'jitter_ratio' => 0.2,           // ±20 % para no reintentar todos a la vez
         'dispatch_every_minutes' => 1,
+        'stuck_after_minutes' => 10,     // «publishing» sin respuesta: pasa a revisión de una persona
     ],
 
     'tokens' => [

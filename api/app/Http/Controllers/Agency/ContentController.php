@@ -7,6 +7,7 @@ use App\Integrations\ConnectorRegistry;
 use App\Publishing\Jobs\PublishVariantJob;
 use App\Support\Audit;
 use App\Support\Notify;
+use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -103,15 +104,27 @@ final class ContentController extends Controller
         Gate::authorize('content.edit', [$item]);
         abort_if(in_array($item->status, ['publishing', 'published', 'partially_published'], true), 422, 'Una publicación ya publicada no se puede editar.');
         $data = $this->validated($request, $item->brand_id) + $request->validate(['lock_version' => ['required', 'integer']]);
+        $approval = (bool) ($data['approval_required'] ?? $item->approval_required);
+        $requests = DB::selectOne("SELECT count(*) AS n, count(*) FILTER (WHERE status IN ('pending','approved')) AS live FROM approval_requests WHERE content_item_id = ?", [$item->id]);
+        // Una vez pedida la aprobación, solo quien aprueba contenido puede dispensarla.
+        abort_if($item->approval_required && ! $approval && $requests->n > 0 && ! $this->access()->canBrand('content.approve', $item->brand_id, 'manage'), 422,
+            'La aprobación del cliente ya se pidió. Solo un administrador puede quitarla.');
         $n = DB::update('UPDATE content_items SET title = ?, base_text = ?, first_comment = ?, approval_required = ?, ai_generated = ? WHERE id = ? AND lock_version = ?',
-            [$data['title'], $data['base_text'] ?? '', $data['first_comment'] ?? null, ($data['approval_required'] ?? false) ? 'true' : 'false',
-                ($data['ai_generated'] ?? false) ? 'true' : 'false', $item->id, $data['lock_version']]);
+            [$data['title'], $data['base_text'] ?? '', $data['first_comment'] ?? null, self::b($approval),
+                self::b($data['ai_generated'] ?? $item->ai_generated), $item->id, $data['lock_version']]);
         abort_if($n === 0, 409, 'Otra persona cambió esta publicación. Recarga para ver la versión actual.');
         $this->syncVariants($item->id, $data);
-        // Si el cliente ya la había aprobado y se edita, vuelve a borrador: lo aprobado es exactamente lo que se publica.
-        if (in_array($item->status, ['scheduled', 'pending_approval', 'changes_requested'], true) && $item->approval_required) {
-            DB::update("UPDATE approval_requests SET status = 'cancelled' WHERE content_item_id = ? AND status = 'pending'", [$item->id]);
-            DB::update("UPDATE content_variants SET status = 'draft' WHERE content_item_id = ? AND status = 'scheduled'", [$item->id]);
+        // Lo aprobado es exactamente lo que se publica: cualquier edición anula la aprobación pendiente o concedida, aunque esté en borrador.
+        if ($requests->live > 0) {
+            $this->voidApproval($item->id);
+        }
+        if ($item->status === 'scheduled' && ! $approval) {
+            // Sigue programada: las redes editadas conservan su lugar en la cola de publicación.
+            $this->assertFutureDates($item->id);
+            $this->assertPublishable($item);
+            DB::update("UPDATE content_variants SET status = 'scheduled' WHERE content_item_id = ? AND status = 'draft'", [$item->id]);
+        } elseif ($item->status !== 'draft') {
+            DB::update("UPDATE content_variants SET status = 'draft', next_retry_at = NULL WHERE content_item_id = ? AND status IN ('scheduled','retrying','failed')", [$item->id]);
             DB::update("UPDATE content_items SET status = 'draft' WHERE id = ?", [$item->id]);
         }
         Audit::log('content.updated', 'content_item', $item->id);
@@ -119,17 +132,24 @@ final class ContentController extends Controller
         return response()->json($this->item($item->id));
     }
 
-    /** PUB-04: mover en el calendario (arrastrar) cambia la fecha de todas las variantes. */
+    /**
+     * PUB-04: mover en el calendario (arrastrar). La fecha recibida es la de la primera red; las demás conservan
+     * su diferencia de días y horas, calculada en la zona horaria de la marca.
+     */
     public function move(Request $request, string $content): JsonResponse
     {
         $item = $this->item($content);
         Gate::authorize('content.schedule', [$item]);
         $data = $request->validate(['scheduled_at' => ['required', 'date', 'after:now']], ['scheduled_at.after' => 'Elige una fecha y hora futuras.']);
         abort_unless(in_array($item->status, ['draft', 'scheduled', 'pending_approval', 'changes_requested'], true), 422, 'Esta publicación ya no se puede mover.');
-        DB::update("UPDATE content_variants SET scheduled_at = ?::timestamptz WHERE content_item_id = ? AND status IN ('draft','scheduled')", [$data['scheduled_at'], $item->id]);
-        Audit::log('content.moved', 'content_item', $item->id, null, $data);
+        $before = DB::selectOne('SELECT min(scheduled_at) AS at FROM content_variants WHERE content_item_id = ?', [$item->id])->at;
+        DB::update("UPDATE content_variants cv SET scheduled_at = coalesce(
+                ((cv.scheduled_at AT TIME ZONE b.timezone) + ((?::timestamptz AT TIME ZONE b.timezone) - (?::timestamptz AT TIME ZONE b.timezone))) AT TIME ZONE b.timezone, ?::timestamptz)
+            FROM brands b WHERE b.id = ? AND cv.content_item_id = ? AND cv.status IN ('draft','scheduled')", [$data['scheduled_at'], $before, $data['scheduled_at'], $item->brand_id, $item->id]);
+        DB::update('UPDATE content_items SET updated_at = now() WHERE id = ?', [$item->id]);   // sube lock_version: avisa a quien esté editando
+        Audit::log('content.moved', 'content_item', $item->id, ['scheduled_at' => $before], $data);
 
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => true, 'previous_at' => $before]);
     }
 
     public function schedule(string $content): JsonResponse
@@ -138,11 +158,8 @@ final class ContentController extends Controller
         Gate::authorize('content.schedule', [$item]);
         abort_unless(in_array($item->status, ['draft', 'scheduled'], true), 422, 'Esta publicación no se puede programar en su estado actual.');
         $this->assertApproved($item);
-        $variants = DB::select('SELECT id, scheduled_at FROM content_variants WHERE content_item_id = ?', [$item->id]);
-        abort_if($variants === [], 422, 'Agrega al menos una red antes de programar.');
-        foreach ($variants as $v) {
-            abort_if($v->scheduled_at === null || strtotime($v->scheduled_at) <= time(), 422, 'Todas las redes necesitan fecha y hora futuras.');
-        }
+        $this->assertFutureDates($item->id);
+        $this->assertPublishable($item);
         DB::update("UPDATE content_variants SET status = 'scheduled' WHERE content_item_id = ? AND status = 'draft'", [$item->id]);
         DB::update("UPDATE content_items SET status = 'scheduled', schedule_mode = 'scheduled' WHERE id = ?", [$item->id]);
         Audit::log('content.scheduled', 'content_item', $item->id);
@@ -158,15 +175,21 @@ final class ContentController extends Controller
         $this->assertApproved($item);
         $variants = DB::select("SELECT id, platform_code FROM content_variants WHERE content_item_id = ? AND status IN ('draft','scheduled')", [$item->id]);
         abort_if($variants === [], 422, 'Agrega al menos una red antes de publicar.');
+        $this->assertPublishable($item);
         DB::update("UPDATE content_variants SET status = 'scheduled', scheduled_at = now() WHERE content_item_id = ? AND status IN ('draft','scheduled')", [$item->id]);
         DB::update("UPDATE content_items SET status = 'publishing', schedule_mode = 'now' WHERE id = ?", [$item->id]);
         $demo = false;
         foreach ($variants as $v) {
             $settings = (array) DB::selectOne('SELECT * FROM integration_settings WHERE platform_code = ?', [$v->platform_code]);
             $demo = $demo || ! $registry->isLive($v->platform_code, $settings);
-            PublishVariantJob::dispatchSync($this->access()->tenantId, $v->id);
         }
         Audit::log('content.published_now', 'content_item', $item->id, null, ['demo' => $demo]);
+        // La llamada a cada red ocurre con todo lo anterior ya guardado, nunca dentro de una transacción abierta.
+        TenantContext::afterCommitting(function () use ($variants) {
+            foreach ($variants as $v) {
+                PublishVariantJob::dispatchSync($this->access()->tenantId, $v->id);
+            }
+        });
 
         $fresh = $this->item($item->id);
         $ok = in_array($fresh->status, ['published', 'partially_published'], true);
@@ -181,25 +204,45 @@ final class ContentController extends Controller
         $item = $this->item($content);
         Gate::authorize('content.schedule', [$item]);
         abort_if(in_array($item->status, ['published', 'publishing', 'partially_published', 'cancelled'], true), 422, 'Esta publicación ya no se puede cancelar.');
-        DB::update("UPDATE content_variants SET status = 'cancelled', next_retry_at = NULL WHERE content_item_id = ? AND status <> 'published'", [$item->id]);
-        DB::update("UPDATE approval_requests SET status = 'cancelled' WHERE content_item_id = ? AND status = 'pending'", [$item->id]);
+        $before = $this->snapshot($item);
+        $this->cancelPending($item->id);
         DB::update("UPDATE content_items SET status = 'cancelled' WHERE id = ?", [$item->id]);
-        Audit::log('content.cancelled', 'content_item', $item->id, ['status' => $item->status]);
+        Audit::log('content.cancelled', 'content_item', $item->id, $before);
 
         return response()->json(['ok' => true, 'undo' => "/content/{$item->id}/restore"]);
     }
 
-    /** «Deshacer» de cancelar o eliminar: vuelve a borrador. */
+    /** «Deshacer» de cancelar o eliminar: devuelve el estado anterior de la publicación, de cada red y de la aprobación. */
     public function restore(string $content): JsonResponse
     {
         $item = $this->item($content, true);
-        Gate::authorize('content.schedule', [$item]);
+        Gate::authorize($item->deleted_at !== null ? 'content.delete' : 'content.schedule', [$item]);
         abort_unless($item->status === 'cancelled' || $item->deleted_at !== null, 422, 'No hay nada que deshacer.');
-        DB::update("UPDATE content_variants SET status = 'draft' WHERE content_item_id = ? AND status = 'cancelled'", [$item->id]);
-        DB::update("UPDATE content_items SET status = 'draft', deleted_at = NULL WHERE id = ?", [$item->id]);
-        Audit::log('content.restored', 'content_item', $item->id);
+        $event = DB::selectOne("SELECT before FROM audit_events WHERE subject_type = 'content_item' AND subject_id = ? AND action IN ('content.cancelled','content.deleted')
+            ORDER BY occurred_at DESC LIMIT 1", [$item->id]);
+        $before = json_decode($event->before ?? '{}', true) ?: [];
+        $status = $before['status'] ?? 'draft';
+        $variants = DB::select("SELECT id, scheduled_at FROM content_variants WHERE content_item_id = ? AND status = 'cancelled'", [$item->id]);
+        $late = array_filter($variants, fn ($v) => $v->scheduled_at === null || strtotime($v->scheduled_at) <= time()) !== [];
+        // Si la hora ya pasó no se reprograma sola: saldría de inmediato.
+        if ($status === 'scheduled' && $late) {
+            $status = 'draft';
+        }
+        foreach ($variants as $v) {
+            $was = $before['variants'][$v->id] ?? 'draft';
+            // Un reintento interrumpido no se retoma solo: queda en la cola como fallido.
+            $was = match (true) {
+                $was === 'retrying' => 'failed', $was === 'scheduled' && $status === 'draft' => 'draft', default => $was
+            };
+            DB::update('UPDATE content_variants SET status = ? WHERE id = ?', [$was, $v->id]);
+        }
+        if (isset($before['approval_id'])) {
+            DB::update("UPDATE approval_requests SET status = 'pending' WHERE id = ? AND status = 'cancelled'", [$before['approval_id']]);
+        }
+        DB::update('UPDATE content_items SET status = ?, deleted_at = NULL WHERE id = ?', [$status, $item->id]);
+        Audit::log('content.restored', 'content_item', $item->id, null, ['status' => $status]);
 
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => true, 'status' => $status]);
     }
 
     public function destroy(string $content): JsonResponse
@@ -207,35 +250,59 @@ final class ContentController extends Controller
         $item = $this->item($content);
         Gate::authorize('content.delete', [$item]);
         abort_if(in_array($item->status, ['published', 'publishing', 'partially_published'], true), 422, 'Una publicación ya publicada no se elimina desde Plannio.');
-        DB::update("UPDATE content_variants SET status = 'cancelled', next_retry_at = NULL WHERE content_item_id = ? AND status <> 'published'", [$item->id]);
+        $before = $this->snapshot($item);
+        $this->cancelPending($item->id);
         DB::update("UPDATE content_items SET status = 'cancelled', deleted_at = now() WHERE id = ?", [$item->id]);
-        Audit::log('content.deleted', 'content_item', $item->id, ['title' => $item->title]);
+        Audit::log('content.deleted', 'content_item', $item->id, $before + ['title' => $item->title]);
 
         return response()->json(['ok' => true, 'undo' => "/content/{$item->id}/restore"]);
     }
 
-    /** PUB-06 / EQP-05: duplicar en la misma marca o hacia otras marcas (como borrador, sin fechas ni cuentas ajenas). */
+    /**
+     * PUB-06: duplicar en la misma marca crea un borrador una semana después, con textos, archivos y opciones por red.
+     * EQP-05: hacia otras marcas conserva fecha y texto, usa las cuentas de cada marca y avisa las redes que no tiene conectadas.
+     */
     public function duplicate(Request $request, string $content): JsonResponse
     {
         $item = $this->item($content);
         Gate::authorize('content.view', [$item]);
         $data = $request->validate(['brand_ids' => ['sometimes', 'array', 'min:1', 'max:25'], 'brand_ids.*' => ['uuid']]);
-        $targets = $data['brand_ids'] ?? [$item->brand_id];
+        $variants = DB::select('SELECT cv.id, cv.social_account_id, cv.platform_code, cv.format, cv.text_override, cv.cta_type, cv.cta_url, cv.scheduled_at,
+              cv.scheduled_at + make_interval(weeks => 1 + greatest(0, floor(extract(epoch FROM now() - cv.scheduled_at) / 604800)::int)) AS next_week
+            FROM content_variants cv WHERE cv.content_item_id = ?', [$item->id]);
         $created = [];
-        foreach (array_unique($targets) as $brandId) {
+        $skipped = [];
+        foreach (array_unique($data['brand_ids'] ?? [$item->brand_id]) as $brandId) {
             $this->needBrand('content.create', $brandId, 'work');
-            $id = DB::selectOne('INSERT INTO content_items (tenant_id, brand_id, title, base_text, first_comment, approval_required, schedule_mode, created_by, ai_generated)
-                VALUES (?,?,?,?,?,?,\'draft\',?,?) RETURNING id', [$this->access()->tenantId, $brandId, mb_substr($item->title.' (copia)', 0, 200), $item->base_text, $item->first_comment,
-                $item->approval_required ? 'true' : 'false', $this->access()->membershipId, $item->ai_generated ? 'true' : 'false'])->id;
-            if ($brandId === $item->brand_id) {
-                DB::insert("INSERT INTO content_variants (tenant_id, content_item_id, social_account_id, platform_code, format, text_override, status)
-                    SELECT tenant_id, ?, social_account_id, platform_code, format, text_override, 'draft' FROM content_variants WHERE content_item_id = ?", [$id, $item->id]);
+            $same = $brandId === $item->brand_id;
+            $id = DB::selectOne("INSERT INTO content_items (tenant_id, brand_id, title, base_text, first_comment, approval_required, schedule_mode, same_schedule, commercial_date_id, created_by, ai_generated)
+                VALUES (?,?,?,?,?,?,'draft',?,?,?,?) RETURNING id", [$this->access()->tenantId, $brandId, mb_substr($item->title, 0, 192).' (copia)', $item->base_text, $item->first_comment,
+                self::b($item->approval_required), self::b($item->same_schedule), $item->commercial_date_id, $this->access()->membershipId, self::b($item->ai_generated)])->id;
+            foreach ($variants as $v) {
+                $account = $same ? $v->social_account_id : (DB::selectOne("SELECT id FROM social_accounts WHERE brand_id = ? AND platform_code = ? AND deleted_at IS NULL AND status IN ('connected','expiring')
+                    ORDER BY created_at LIMIT 1", [$brandId, $v->platform_code])->id ?? null);
+                if ($account === null) {
+                    $skipped[] = ['brand_id' => $brandId, 'brand_name' => DB::selectOne('SELECT name FROM brands WHERE id = ?', [$brandId])->name, 'platform' => $v->platform_code];
+
+                    continue;
+                }
+                $new = DB::selectOne("INSERT INTO content_variants (tenant_id, content_item_id, social_account_id, platform_code, format, text_override, cta_type, cta_url, scheduled_at, status)
+                    VALUES (?,?,?,?,?,?,?,?,?::timestamptz,'draft') ON CONFLICT (tenant_id, content_item_id, social_account_id) DO NOTHING RETURNING id", [$this->access()->tenantId, $id, $account, $v->platform_code, $v->format,
+                    $v->text_override, $v->cta_type, $v->cta_url, $same ? $v->next_week : $v->scheduled_at]);
+                // El consentimiento de TikTok vale para una cuenta: en otra marca se vuelve a pedir antes de programar.
+                if ($same && $new !== null && $v->platform_code === 'tiktok') {
+                    DB::insert('INSERT INTO content_variant_tiktok_options (tenant_id, content_variant_id, creator_nickname, privacy_level, allow_comment, allow_duet, allow_stitch, is_commercial,
+                          commercial_your_brand, commercial_branded_content, consent_confirmed_at, consent_by)
+                        SELECT tenant_id, ?, creator_nickname, privacy_level, allow_comment, allow_duet, allow_stitch, is_commercial, commercial_your_brand, commercial_branded_content, consent_confirmed_at, consent_by
+                        FROM content_variant_tiktok_options WHERE content_variant_id = ?', [$new->id, $v->id]);
+                }
             }
+            $this->copyMedia($item, $id, $brandId);
             $created[] = $id;
             Audit::log('content.duplicated', 'content_item', $id, null, ['from' => $item->id]);
         }
 
-        return response()->json(['ids' => $created], 201);
+        return response()->json(['ids' => $created, 'skipped' => $skipped], 201);
     }
 
     // ---- APR-01/02 Aprobaciones ---------------------------------------------------------
@@ -359,6 +426,67 @@ final class ContentController extends Controller
         return $row;
     }
 
+    /** @return array{status:string,variants:array<string,string>,approval_id?:string} lo necesario para deshacer */
+    private function snapshot(object $item): array
+    {
+        $approval = DB::selectOne("SELECT id FROM approval_requests WHERE content_item_id = ? AND status = 'pending'", [$item->id]);
+
+        return ['status' => $item->status, 'variants' => array_column(DB::select('SELECT id, status FROM content_variants WHERE content_item_id = ?', [$item->id]), 'status', 'id')]
+            + ($approval === null ? [] : ['approval_id' => $approval->id]);
+    }
+
+    private function cancelPending(string $itemId): void
+    {
+        DB::update("UPDATE content_variants SET status = 'cancelled', next_retry_at = NULL WHERE content_item_id = ? AND status <> 'published'", [$itemId]);
+        DB::update("UPDATE approval_requests SET status = 'cancelled' WHERE content_item_id = ? AND status = 'pending'", [$itemId]);
+    }
+
+    /**
+     * Deja sin efecto la aprobación. La decisión del cliente no se borra: queda en el historial y una solicitud
+     * anulada posterior indica que el contenido cambió y hay que volver a pedirla.
+     */
+    private function voidApproval(string $itemId): void
+    {
+        if (DB::update("UPDATE approval_requests SET status = 'cancelled' WHERE content_item_id = ? AND status = 'pending'", [$itemId]) === 0) {
+            DB::insert("INSERT INTO approval_requests (tenant_id, content_item_id, requested_by, status) VALUES (?,?,?,'cancelled')", [$this->access()->tenantId, $itemId, $this->access()->membershipId]);
+        }
+    }
+
+    /** Copia los archivos. Hacia otra marca se crea la entrada en su biblioteca con el mismo archivo. */
+    private function copyMedia(object $item, string $newId, string $brandId): void
+    {
+        $media = DB::select('SELECT ma.*, cim.position FROM content_item_media cim JOIN media_assets ma ON ma.id = cim.media_asset_id WHERE cim.content_item_id = ? AND ma.deleted_at IS NULL ORDER BY cim.position', [$item->id]);
+        foreach ($media as $m) {
+            $asset = $brandId === $item->brand_id ? $m->id : (DB::selectOne('SELECT id FROM media_assets WHERE brand_id = ? AND file_id = ? AND deleted_at IS NULL LIMIT 1', [$brandId, $m->file_id])->id
+                ?? DB::selectOne('INSERT INTO media_assets (tenant_id, brand_id, file_id, source, canva_design_id, canva_page, name, kind, width, height, duration_seconds, created_by)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id', [$this->access()->tenantId, $brandId, $m->file_id, $m->source, $m->canva_design_id, $m->canva_page, $m->name, $m->kind, $m->width, $m->height,
+                    $m->duration_seconds, $this->access()->membershipId])->id);
+            DB::insert('INSERT INTO content_item_media (tenant_id, content_item_id, media_asset_id, position) VALUES (?,?,?,?)', [$this->access()->tenantId, $newId, $asset, $m->position]);
+        }
+    }
+
+    private function assertFutureDates(string $itemId): void
+    {
+        $variants = DB::select("SELECT scheduled_at FROM content_variants WHERE content_item_id = ? AND status <> 'cancelled'", [$itemId]);
+        abort_if($variants === [], 422, 'Agrega al menos una red antes de programar.');
+        foreach ($variants as $v) {
+            abort_if($v->scheduled_at === null || strtotime($v->scheduled_at) <= time(), 422, 'Todas las redes necesitan fecha y hora futuras.');
+        }
+    }
+
+    /** Última revisión antes de programar o publicar: cuenta vigente, longitud del texto y opciones obligatorias. */
+    private function assertPublishable(object $item): void
+    {
+        foreach (DB::select("SELECT cv.platform_code, p.name AS platform_name, p.text_limit, coalesce(cv.text_override, ci.base_text) AS text, sa.deleted_at AS account_gone,
+              EXISTS (SELECT 1 FROM content_variant_tiktok_options o WHERE o.content_variant_id = cv.id) AS tiktok_ready
+            FROM content_variants cv JOIN content_items ci ON ci.id = cv.content_item_id JOIN platforms p ON p.code = cv.platform_code JOIN social_accounts sa ON sa.id = cv.social_account_id
+            WHERE cv.content_item_id = ? AND cv.status IN ('draft','scheduled')", [$item->id]) as $v) {
+            abort_if($v->account_gone !== null, 422, "La cuenta de {$v->platform_name} ya no está conectada. Edita la publicación y elige otra.");
+            abort_if($v->text_limit !== null && mb_strlen((string) $v->text) > $v->text_limit, 422, "El texto supera el límite de {$v->text_limit} caracteres de {$v->platform_name}.");
+            abort_if($v->platform_code === 'tiktok' && ! $v->tiktok_ready, 422, 'Completa la privacidad y la declaración de TikTok antes de programar.');
+        }
+    }
+
     private function assertApproved(object $item): void
     {
         if (! $item->approval_required) {
@@ -392,7 +520,13 @@ final class ContentController extends Controller
     {
         $item = DB::selectOne('SELECT brand_id FROM content_items WHERE id = ?', [$itemId]);
         if (array_key_exists('variants', $data)) {
-            DB::delete("DELETE FROM content_variants WHERE content_item_id = ? AND status IN ('draft','scheduled','cancelled')", [$itemId]);
+            // Las redes que se quitan se borran, salvo que ya tengan intentos registrados: esas quedan canceladas con su historial.
+            $keep = array_column($data['variants'], 'social_account_id');
+            foreach (DB::select('SELECT cv.id, cv.social_account_id, EXISTS (SELECT 1 FROM publish_attempts pa WHERE pa.content_variant_id = cv.id) AS tried FROM content_variants cv WHERE cv.content_item_id = ?', [$itemId]) as $old) {
+                if (! in_array($old->social_account_id, $keep, true)) {
+                    DB::statement($old->tried ? "UPDATE content_variants SET status = 'cancelled', next_retry_at = NULL WHERE id = ?" : 'DELETE FROM content_variants WHERE id = ?', [$old->id]);
+                }
+            }
             foreach ($data['variants'] as $v) {
                 // La cuenta debe ser de la misma marca: no se publica en cuentas de otra marca.
                 $acc = DB::selectOne('SELECT sa.id, sa.platform_code, sa.display_name, p.text_limit, p.supports_publish FROM social_accounts sa JOIN platforms p ON p.code = sa.platform_code
@@ -404,7 +538,11 @@ final class ContentController extends Controller
                 abort_if($acc->text_limit !== null && mb_strlen((string) $text) > $acc->text_limit, 422, "El texto supera el límite de {$acc->text_limit} caracteres de {$acc->platform_code}.");
                 abort_if($acc->platform_code === 'tiktok' && empty($v['tiktok']), 422, 'TikTok exige elegir la privacidad y aceptar su declaración.');
                 $vid = DB::selectOne("INSERT INTO content_variants (tenant_id, content_item_id, social_account_id, platform_code, format, text_override, scheduled_at, status)
-                    VALUES (?,?,?,?,?,?,?::timestamptz,'draft') RETURNING id", [$this->access()->tenantId, $itemId, $acc->id, $acc->platform_code, $v['format'], $v['text_override'] ?? null, $v['scheduled_at'] ?? null])->id;
+                    VALUES (?,?,?,?,?,?,?::timestamptz,'draft')
+                    ON CONFLICT (tenant_id, content_item_id, social_account_id) DO UPDATE SET format = EXCLUDED.format, text_override = EXCLUDED.text_override, scheduled_at = EXCLUDED.scheduled_at,
+                      status = 'draft', next_retry_at = NULL, last_error = NULL, max_attempts = least(10, greatest(5, content_variants.attempts + 5))
+                    RETURNING id", [$this->access()->tenantId, $itemId, $acc->id, $acc->platform_code, $v['format'], $v['text_override'] ?? null, $v['scheduled_at'] ?? null])->id;
+                DB::delete('DELETE FROM content_variant_tiktok_options WHERE content_variant_id = ?', [$vid]);
                 if ($acc->platform_code === 'tiktok') {
                     $t = $v['tiktok'];
                     abort_unless(($t['consent'] ?? false) === true, 422, 'Debes aceptar la declaración de TikTok antes de publicar.');
