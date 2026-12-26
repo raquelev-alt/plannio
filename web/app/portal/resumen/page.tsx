@@ -1,43 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { Trend, pair } from "@/components/charts";
+import { BrandMark, Kpi, Panel, Period } from "@/components/kit";
+import type { Summary } from "@/components/metrics";
+import { NextPosts } from "@/components/next-posts";
 import { useSession } from "@/components/session";
-import { DemoFlag, Empty, Icon, Load, Pill, useApi } from "@/components/ui";
-import { compact, dateTime, initials } from "@/lib/format";
-import { Delta, type Summary } from "@/components/metrics";
+import { DemoFlag, Empty, Icon, Load, useApi } from "@/components/ui";
 
-type Item = { id: string; title: string; brand_name: string; status: string; scheduled_at: string | null };
+const METRICS = [["reach", "Personas alcanzadas", "eye"], ["interactions", "Interacciones", "chat"], ["clicks", "Clics", "link"]] as const;
 
-// POR-01 · Resumen del cliente (prototipo v16, #portal): resultados de sus marcas y próximas publicaciones.
+// POR-01 · Resumen del cliente (prototipo v16, #portal): qué espera su respuesta, cómo van sus redes y qué sale después.
 export default function PortalResumen() {
-  const { me } = useSession();
-  const q = useApi<Summary>("/summary?days=30");
-  const content = useApi<{ data: Item[] }>("/content");
+  const { me, can } = useSession();
+  const [days, setDays] = useState(30);
+  const [metric, setMetric] = useState<(typeof METRICS)[number][0]>("reach");
+  const q = useApi<Summary>("/summary?days=" + days);
   return (
     <Load q={q} empty={(d) => (d.brands.length === 0 ? <Empty title="Aún no tienes marcas asignadas" text="Tu agencia te dará acceso a tus marcas." /> : null)}>
-      {(d) => (
-        <>
-          <div className="portal-hero">
-            <span className="avatar" style={{ width: 48, height: 48 }} aria-hidden="true">{initials(d.brands[0]!.name)}</span>
-            <div className="grow"><h1>Hola, {me.user.name.split(" ")[0]}</h1><p className="muted" style={{ margin: "2px 0 0" }}>Resultados de {d.brands.map((b) => b.name).join(", ")} en los últimos {d.days} días, preparados por {me.current!.name}.</p></div>
-            <Link className="btn" href="/portal/reportes"><Icon name="file" />Ver reportes</Link>
-          </div>
-          {d.demo_data && <p className="notice warn"><DemoFlag /> Estas cifras vienen del conector de prueba; no son datos reales de las redes.</p>}
-          <div className="kpis">
-            <div className="kpi"><div className="k-label">Personas alcanzadas</div><div className="k-val">{compact(d.totals.reach)}</div><Delta v={d.totals.reach_change} /></div>
-            <div className="kpi"><div className="k-label">Interacciones</div><div className="k-val">{compact(d.totals.interactions)}</div><Delta v={d.totals.interactions_change} /></div>
-            <div className="kpi"><div className="k-label">Clics</div><div className="k-val">{compact(d.totals.clicks)}</div></div>
-            <div className="kpi"><div className="k-label">Por aprobar</div><div className="k-val">{d.todo.pending_approval}</div><Link href="/portal/aprobar">Revisar pendientes</Link></div>
-          </div>
-          <section className="panel" style={{ marginTop: 16 }}>
-            <div className="panel-h"><h2 className="grow">Próximas publicaciones</h2><Link className="btn small" href="/portal/aprobar">Revisar pendientes</Link></div>
-            {(content.data?.data.length ?? 0) === 0 ? <p className="muted">Tu agencia aún no tiene publicaciones programadas para tus marcas.</p> : (
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="Próximas publicaciones"><table><thead><tr><th>Publicación</th><th>Marca</th><th>Fecha</th><th>Estado</th></tr></thead>
-                <tbody>{content.data!.data.slice(0, 8).map((it) => <tr key={it.id}><td><b>{it.title}</b></td><td>{it.brand_name}</td><td className="num">{dateTime(it.scheduled_at)}</td><td><Pill status={it.status} /></td></tr>)}</tbody></table></div>
+      {(d) => {
+        const name = METRICS.find((m) => m[0] === metric)![1], n = d.todo.pending_approval;
+        return (
+          <>
+            <div className="page-head brand-head">
+              <BrandMark name={d.brands[0]!.name} color={d.brands[0]!.color} size={60} />
+              <div className="grow"><h1>Hola, {me.user.name.split(" ")[0]}</h1><p>Así van las redes de {d.brands.map((b) => b.name).join(", ")}, preparado por {me.current!.name}.</p></div>
+              <div className="toggles"><Period value={days} onChange={setDays} /></div>
+            </div>
+            {can("content.approve") && (
+              <Link className={"call" + (n ? "" : " ok")} href="/portal/aprobar"><span><Icon name={n ? "clock" : "check"} size={24} /></span><div><b>{n === 0 ? "No tienes nada pendiente" : n === 1 ? "1 publicación espera tu aprobación" : `${n} publicaciones esperan tu aprobación`}</b><small>{n ? "Revísalas para que salgan en su fecha." : "Te avisaremos cuando haya algo por revisar."}</small></div>{n > 0 && <em className="btn primary">Revisar ahora</em>}</Link>
             )}
-          </section>
-        </>
-      )}
+            {d.demo_data && <p className="notice warn"><DemoFlag>DEMO</DemoFlag><span>Estas cifras vienen del conector de prueba; no son datos reales de las redes.</span></p>}
+            <div className="kpis">{METRICS.map(([k, t, ic]) => <Kpi key={k} label={t} icon={ic} value={d.totals[k]} change={d.totals[k + "_change"] ?? null} days={d.days} spark={pair(d.series, k, d.days).map((p) => p.now)} pressed={metric === k} onPick={() => setMetric(k)} />)}</div>
+            <div className="grid cols-3">
+              <Panel span title={`${name} por día`} action={<Link href="/portal/reportes">Ver reporte completo</Link>}><Trend rows={d.series} code={metric} days={d.days} label={name} height={300} /></Panel>
+              <Panel title="Próximas publicaciones"><NextPosts limit={4} href={(id) => "/portal/aprobar?abrir=" + id} /></Panel>
+            </div>
+          </>
+        );
+      }}
     </Load>
   );
 }

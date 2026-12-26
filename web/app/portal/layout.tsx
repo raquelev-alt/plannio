@@ -9,11 +9,11 @@ function Frame({ children }: { children: React.ReactNode }) {
   const pending = useApi<{ data: unknown[] }>("/approvals");
   const groups: NavGroup[] = [{ label: "Mi marca", items: [
     { label: "Resumen", href: "/portal/resumen", icon: "grid" },
-    { label: "Reportes", href: "/portal/reportes", icon: "file" },
+    { label: "Reportes", href: "/portal/reportes", icon: "chart" },
     { label: "Aprobaciones", href: "/portal/aprobar", icon: "check", count: pending.data?.data.length },
     { label: "Glosario", href: "/portal/glosario", icon: "book" },
   ] }];
-  return <Shell kind="portal" sub={`Portal del cliente · ${me.current!.name}`} groups={groups}>{children}</Shell>;
+  return <Shell kind="portal" sub={`Portal de ${me.current!.name}`} groups={groups}>{children}</Shell>;
 }
 
 // POR-01..03 · Portal del cliente: solo las marcas asignadas, con barra inferior en el celular.

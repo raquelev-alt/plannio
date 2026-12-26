@@ -1,12 +1,8 @@
-import { PageHead } from "@/components/shell";
-import { BlockedFlag } from "@/components/ui";
+"use client";
 
-// POR-02 / REP-14 · Reportes del cliente: pendiente (depende del motor de reportes, historias REP-01 a REP-15).
+import { ReportView } from "@/components/report";
+
+// POR-02 · El cliente ve los resultados de sus marcas con las mismas cifras que su agencia.
 export default function PortalReportes() {
-  return (
-    <>
-      <PageHead title="Reportes" text="Aquí verás los reportes que tu agencia prepare para tus marcas." />
-      <section className="panel"><p><BlockedFlag>Pendiente de desarrollo</BlockedFlag></p><p>Los reportes en pantalla y en PDF aún no están disponibles en esta versión. Mientras tanto, tus resultados del periodo están en el Resumen.</p></section>
-    </>
-  );
+  return <ReportView portal />;
 }
