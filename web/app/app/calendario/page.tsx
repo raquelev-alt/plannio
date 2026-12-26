@@ -11,8 +11,8 @@ import { PageHead } from "@/components/shell";
 import { useSession } from "@/components/session";
 import { Empty, ErrorState, Icon, NoPermission, Skeleton, useApi, useToast } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
-import { addDays, addMonths, dayLabel, dayLong, monthDays, monthLabel, toCards, toInstant, today, weekStart, type CalendarDate, type Item } from "@/lib/calendar";
-import { PLATFORM, STATUS, dayKey, time } from "@/lib/format";
+import { TONE, addDays, addMonths, dayLabel, dayLong, monthDays, monthLabel, toCards, toInstant, today, weekStart, type CalendarDate, type Item } from "@/lib/calendar";
+import { PLATFORM, dayKey, time } from "@/lib/format";
 import { useLive } from "@/lib/use-live";
 
 const VIEWS = [["mes", "Mes"], ["semana", "Semana"], ["dia", "Día"], ["lista", "Lista"]] as const;
@@ -61,14 +61,17 @@ function Board({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
     const days = s.view === "semana" ? [weekStart(s.day), addDays(weekStart(s.day), 6)] : s.view === "dia" ? [s.day, s.day] : s.view === "lista" ? [s.day.slice(0, 7) + "-01", addDays(addMonths(s.day, 1), -1)] : [monthDays(s.day)[0]!, monthDays(s.day).at(-1)!];
     return [days[0]!, addDays(days[1]!, 1)];
   }, [s.view, s.day]);
-  const params = new URLSearchParams({ from: toInstant(from, "00:00"), to: toInstant(to, "00:00"), undated: "1", status: STATES.find((x) => x[0] === s.estado)?.[2] ?? VISIBLE });
+  const params = new URLSearchParams({ from: toInstant(from, "00:00"), to: toInstant(to, "00:00"), undated: "1", status: s.estado === "cancelled" ? "cancelled" : VISIBLE });
   for (const [k, v] of [["brand_id", s.marca], ["client_id", s.cliente], ["platform", s.red], ["campaign_id", s.campana]] as const) if (v) params.set(k, v);
   const q = useLive<{ data: Item[] }>("/content?" + params);
   const brands = useApi<{ data: Brand[] }>("/brands");
   const camps = useApi<{ data: { id: string; name: string; brand_name: string }[] }>("/campaigns" + (s.marca ? "?brand_id=" + s.marca : ""));
   const dates = useApi<{ data: CalendarDate[] }>(`/calendar/dates?from=${from}&to=${to}${s.marca ? "&brand_id=" + s.marca : ""}`);
 
-  const items = q.data?.data ?? [];
+  // Se piden todos los estados y se filtra aquí: así el resumen por estado conserva sus cifras.
+  const all = q.data?.data ?? [];
+  const inState = (i: Item, k: string) => STATES.find((x) => x[0] === k)![2].split(",").includes(i.status);
+  const items = STATES.some((x) => x[0] === s.estado) ? all.filter((i) => inState(i, s.estado)) : all;
   const cards = toCards(items, s.red || undefined);
   const undated = items.filter((i) => i.scheduled_at === null);
   const clients = [...new Map((brands.data?.data ?? []).filter((b) => b.client_id).map((b) => [b.client_id!, b.client_name!])).entries()];
@@ -99,43 +102,50 @@ function Board({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
   }
   const nav = (n: number) => set({ day: s.view === "semana" ? addDays(s.day, 7 * n) : s.view === "dia" ? addDays(s.day, n) : addMonths(s.day, n) });
   const unit = s.view === "semana" ? "semana" : s.view === "dia" ? "día" : "mes";
+  const Unit = unit[0]!.toUpperCase() + unit.slice(1);
   const title = s.view === "semana" ? `Semana del ${dayLabel(weekStart(s.day))} al ${dayLabel(addDays(weekStart(s.day), 6))}` : s.view === "dia" ? dayLong(s.day).replace(/^./, (c) => c.toUpperCase()) : monthLabel(s.day);
   const newUrl = (day?: string, hour?: string) => "/app/publicar" + (day || s.marca ? "?" + new URLSearchParams({ ...(day ? { fecha: day } : {}), ...(hour ? { hora: hour } : {}), ...(s.marca ? { marca: s.marca } : {}) }) : "");
-  const view = { day: s.day, cards, dates: dates.data?.data ?? [], canCreate: create, drag, setDrag, onOpen: (id: string) => set({ abrir: id }), onNew: (d: string, h?: string) => router.push(newUrl(d, h)), onDrop: drop, onWeek: (d: string) => set({ view: "semana", day: d }), onDay: (d: string) => set({ view: "dia", day: d }) };
+  const view = { day: s.day, cards, dates: dates.data?.data ?? [], canCreate: create, drag, setDrag, onOpen: (id: string) => set({ abrir: id }), onNew: (d: string, h?: string) => router.push(newUrl(d, h)), onDrop: drop, onWeek: (d: string) => set({ view: "semana", day: d }), onDay: (d: string) => set({ view: "dia", day: d }), onPick: (d: string) => set({ day: d }) };
   const Filter = ({ name, value, all, options, onChange }: { name: string; value: string; all: string; options: [string, string][]; onChange: (v: string) => void }) => (
-    <select className="select" aria-label={name} value={value} onChange={(e) => onChange(e.target.value)}><option value="">{all}</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    <select className={"select" + (value ? " on" : "")} aria-label={name} value={value} onChange={(e) => onChange(e.target.value)}><option value="">{all}</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
   );
 
   return (
     <>
-      <PageHead title="Calendario de publicaciones" text={create ? "Arrastra una publicación a otro día para reprogramarla, o toca el + de un día para crear una nueva." : "Abre una publicación para ver su detalle, su historial y su aprobación."}>
+      <PageHead title="Calendario de publicaciones" text={create ? "Arrastra una publicación para reprogramarla o toca el + de un día para crear una nueva." : "Abre una publicación para ver su detalle, su historial y su aprobación."}>
         {create && <button className="btn" onClick={() => setCsv(true)}><Icon name="upload" size={16} />Importar CSV</button>}
-        {create && <Link className="btn primary" href={newUrl()}><Icon name="cal" size={16} />Nueva publicación</Link>}
+        <div className="seg cal-seg" role="group" aria-label="Vista">{VIEWS.map(([k, l]) => <button key={k} aria-pressed={s.view === k} onClick={() => set({ view: k })}>{l}</button>)}</div>
       </PageHead>
-      <div className="toolbar cal-bar">
-        <div className="seg" role="group" aria-label="Vista">{VIEWS.map(([k, l]) => <button key={k} aria-pressed={s.view === k} onClick={() => set({ view: k })}>{l}</button>)}</div>
-        <div className="cal-nav"><button className="iconbtn" aria-label={`${unit === "semana" ? "Semana" : unit === "día" ? "Día" : "Mes"} anterior`} onClick={() => nav(-1)}>‹</button><b className="cal-title" aria-live="polite">{title}</b><button className="iconbtn" aria-label={`${unit === "semana" ? "Semana" : unit === "día" ? "Día" : "Mes"} siguiente`} onClick={() => nav(1)}>›</button>
-          <button className="btn small" onClick={() => set({ day: today() })}>Hoy</button></div>
-        <button className="btn cal-fbtn" aria-expanded={showFilters} aria-controls="cal-filters" onClick={() => setShowFilters((v) => !v)}><Icon name="filter" size={16} />Filtros{active > 0 && ` · ${active}`}</button>
-        <div className={"cal-filters" + (showFilters ? " open" : "")} id="cal-filters" role="group" aria-label="Filtros">
-          {Filter({ name: "Filtrar por marca", value: s.marca, all: "Todas las marcas", options: (brands.data?.data ?? []).filter((b) => !s.cliente || b.client_id === s.cliente).map((b) => [b.id, b.name]), onChange: (v) => set({ marca: v, campana: "" }) })}
-          {clients.length > 0 && Filter({ name: "Filtrar por cliente", value: s.cliente, all: "Todos los clientes", options: clients, onChange: (v) => set({ cliente: v, marca: "", campana: "" }) })}
-          {Filter({ name: "Filtrar por red", value: s.red, all: "Todas las redes", options: NETS.map((n) => [n, PLATFORM[n]![2]]), onChange: (v) => set({ red: v }) })}
-          {Filter({ name: "Filtrar por campaña", value: s.campana, all: "Todas las campañas", options: (camps.data?.data ?? []).map((c) => [c.id, s.marca ? c.name : `${c.name} · ${c.brand_name}`]), onChange: (v) => set({ campana: v }) })}
-          {Filter({ name: "Filtrar por estado", value: s.estado, all: "Todos los estados", options: STATES.map(([v, l]) => [v, l]), onChange: (v) => set({ estado: v }) })}
-          {active > 0 && <button className="btn small ghost" onClick={() => set({ marca: "", cliente: "", red: "", campana: "", estado: "" })}>Limpiar</button>}
+      <section className="cal-card" aria-label="Calendario">
+        <div className="cal-top">
+          <div className="cal-nav">
+            <button className="iconbtn" aria-label={`${Unit} anterior`} onClick={() => nav(-1)}><Icon name="left" size={18} /></button><button className="iconbtn" aria-label={`${Unit} siguiente`} onClick={() => nav(1)}><Icon name="right" size={18} /></button>
+            <h2 className="cal-title" aria-live="polite">{title}</h2><button className="btn small" onClick={() => set({ day: today() })}>Hoy</button>
+          </div>
+          <button className={"btn cal-fbtn" + (active > 0 ? " on" : "")} aria-expanded={showFilters} aria-controls="cal-filters" onClick={() => setShowFilters((v) => !v)}><Icon name="filter" size={16} /><span>Filtros</span>{active > 0 && <b>{active}</b>}</button>
+          <div className={"cal-filters" + (showFilters ? " open" : "")} id="cal-filters" role="group" aria-label="Filtros">
+            {Filter({ name: "Filtrar por marca", value: s.marca, all: "Marca", options: (brands.data?.data ?? []).filter((b) => !s.cliente || b.client_id === s.cliente).map((b) => [b.id, b.name]), onChange: (v) => set({ marca: v, campana: "" }) })}
+            {clients.length > 0 && Filter({ name: "Filtrar por cliente", value: s.cliente, all: "Cliente", options: clients, onChange: (v) => set({ cliente: v, marca: "", campana: "" }) })}
+            {Filter({ name: "Filtrar por red", value: s.red, all: "Red", options: NETS.map((n) => [n, PLATFORM[n]![2]]), onChange: (v) => set({ red: v }) })}
+            {Filter({ name: "Filtrar por campaña", value: s.campana, all: "Campaña", options: (camps.data?.data ?? []).map((c) => [c.id, s.marca ? c.name : `${c.name} · ${c.brand_name}`]), onChange: (v) => set({ campana: v }) })}
+            {Filter({ name: "Filtrar por estado", value: s.estado, all: "Estado", options: STATES.map(([v, l]) => [v, l]), onChange: (v) => set({ estado: v }) })}
+            {active > 0 && <button className="btn small ghost" onClick={() => set({ marca: "", cliente: "", red: "", campana: "", estado: "" })}>Limpiar</button>}
+          </div>
         </div>
-      </div>
-      <div className="chips" aria-label="Colores del calendario" role="group">
-        {["draft", "pending_approval", "scheduled", "published", "failed"].map((k) => <span className={"pill " + STATUS[k]![1]} key={k}><span className="dot" />{STATUS[k]![0]}</span>)}<span className="pill cal-fcp">Fecha comercial</span>
-      </div>
-      {undated.length > 0 && s.view !== "lista" && (
-        <section className="undated" aria-label="Borradores sin fecha"><b>Sin fecha</b>
-          {undated.map((it) => <button key={it.id} className="tagchip" draggable={it.can.move} onDragStart={(e) => { e.dataTransfer.setData("text/plain", it.id); setDrag({ item: it }); }} onDragEnd={() => setDrag(null)} onClick={() => set({ abrir: it.id })}><i className="bdot" style={{ background: it.brand_color ?? "#3B5BFD" }} /> {it.title}</button>)}
-        </section>
-      )}
-      {q.error ? (q.error.status === 403 ? <NoPermission /> : <ErrorState message={q.error.message} onRetry={q.reload} />) : !q.data ? <Skeleton /> : s.view === "mes" ? <MonthView {...view} /> : s.view === "semana" ? <WeekView {...view} /> : s.view === "dia" ? <DayView {...view} />
-        : items.length === 0 ? <Empty title={active ? "No hay publicaciones con estos filtros" : "No hay publicaciones en este mes"} text={active ? "Prueba con otros filtros o cambia de mes." : "Crea una publicación o cambia de mes."} action={create ? <Link className="btn primary" href={newUrl()}>Nueva publicación</Link> : undefined} /> : <ListView items={items} onOpen={view.onOpen} />}
+        {s.estado !== "cancelled" && (
+          <div className="cal-states" role="group" aria-label="Resumen por estado">
+            <button aria-pressed={s.estado === ""} onClick={() => set({ estado: "" })}>Todas<b>{all.length}</b></button>
+            {STATES.filter(([k]) => k !== "cancelled").map(([k, l]) => <button key={k} className={"st-" + TONE[k]} aria-pressed={s.estado === k} onClick={() => set({ estado: s.estado === k ? "" : k })}><i className="dot" />{l}<b>{all.filter((i) => inState(i, k)).length}</b></button>)}
+          </div>
+        )}
+        {undated.length > 0 && s.view !== "lista" && (
+          <section className="undated" aria-label="Borradores sin fecha"><b>Sin fecha</b>
+            {undated.map((it) => <button key={it.id} className="tagchip" draggable={it.can.move} onDragStart={(e) => { e.dataTransfer.setData("text/plain", it.id); setDrag({ item: it }); }} onDragEnd={() => setDrag(null)} onClick={() => set({ abrir: it.id })}><i className="bdot" style={{ background: it.brand_color ?? "#3B5BFD" }} /> {it.title}</button>)}
+          </section>
+        )}
+        {q.error ? (q.error.status === 403 ? <NoPermission /> : <ErrorState message={q.error.message} onRetry={q.reload} />) : !q.data ? <Skeleton /> : s.view === "mes" ? <MonthView {...view} /> : s.view === "semana" ? <WeekView {...view} /> : s.view === "dia" ? <DayView {...view} />
+          : items.length === 0 ? <Empty title={active ? "No hay publicaciones con estos filtros" : "No hay publicaciones en este mes"} text={active ? "Prueba con otros filtros o cambia de mes." : "Crea una publicación o cambia de mes."} action={create ? <Link className="btn primary" href={newUrl()}>Nueva publicación</Link> : undefined} /> : <ListView items={items} onOpen={view.onOpen} />}
+      </section>
       <DatesPanel brand={s.marca} canCreate={create} />
       {s.abrir && <ContentDetail id={s.abrir} onClose={() => set({ abrir: "" })} onChange={q.reload} onOpen={(id) => set({ abrir: id })} />}
       {csv && <CsvImport brandName={brands.data?.data.find((b) => b.id === s.marca)?.name ?? brands.data?.data[0]?.name ?? "Mi marca"} canSchedule={can("content.schedule")} onClose={() => setCsv(false)} onDone={q.reload} />}

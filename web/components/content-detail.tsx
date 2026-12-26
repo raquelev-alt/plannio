@@ -78,13 +78,14 @@ function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () 
   return (
     <>
       <header className="dw-h">
-        <div className="grow" style={{ minWidth: 0 }}><small className="faint"><i className="bdot" style={{ background: d.brand_color ?? "#3B5BFD" }} />{d.brand_name}{d.client_name && ` · ${d.client_name}`}</small><h2 id="dw-t">{d.title}</h2>
-          <div className="row-actions" style={{ marginTop: 6 }}><Pill status={d.status} />{d.campaign && <span className="pill neutral">{d.campaign.name}</span>}{d.recurrence && <span className="pill neutral"><Icon name="repeat" size={12} />{d.recurrence.frequency === "weekly" ? "Cada semana" : "Cada mes"}</span>}{d.ai_generated && <span className="pill ink">IA</span>}</div></div>
+        <div className="grow" style={{ minWidth: 0 }}><small className="faint"><i className="bdot" style={{ background: d.brand_color ?? "#3B5BFD" }} />{d.brand_name}</small><h2 id="dw-t">{d.title}</h2>
+          <div className="row-actions" style={{ marginTop: 6 }}><Pill status={d.status} />{d.ai_generated && <span className="pill ink">IA</span>}</div></div>
         <button className="iconbtn" data-close onClick={onClose} aria-label="Cerrar"><Icon name="x" /></button>
       </header>
       <div className="dw-body">
-        {!client && (d.can.request_approval || d.can.schedule || d.can.move || d.can.restore) && (
+        {!client && (d.can.request_approval || d.can.decide || d.can.schedule || d.can.move || d.can.restore) && (
           <div className="row-actions dw-quick">
+            {d.can.decide && <button className="btn soft small" disabled={busy} onClick={() => act("approve", "Publicación aprobada")}><Icon name="check" size={14} />Aprobar</button>}
             {d.can.request_approval && <button className="btn soft small" disabled={busy} onClick={() => act("request-approval", "Enviada al cliente para aprobación")}><Icon name="send" size={14} />Enviar a aprobación</button>}
             {d.can.schedule && <button className="btn small" disabled={busy} onClick={() => act("schedule", "Publicación programada")}><Icon name="cal" size={14} />Programar</button>}
             {d.can.schedule && <button className="btn small" disabled={busy} onClick={() => setAsk("now")}>Publicar ahora</button>}
@@ -92,13 +93,19 @@ function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () 
             {d.can.restore && <button className="btn small" disabled={busy} onClick={() => act("restore", "Publicación recuperada")}><Icon name="undo" size={14} />Recuperar</button>}
           </div>
         )}
-        {media ? (
-          <div className="dw-gallery">
-            {/* eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API con la sesión */}
+        <div className="dw-sum">
+          {media ? (
+            // eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API con la sesión
             <div className="dw-media">{media.kind === "video" ? <video src={`/api/media/${media.id}/file`} controls preload="metadata" aria-label={media.name} /> : <img src={`/api/media/${media.id}/file`} alt={media.name} />}</div>
-            {d.media.length > 1 && <div className="dw-more">{d.media.slice(1).map((m) => <span className="mthumb" key={m.id} title={m.name}><Thumb thumb={m as Item["thumb"]} color={d.brand_color} size={56} /></span>)}</div>}
-          </div>
-        ) : <p className="muted dw-nomedia"><Icon name="image" size={16} /> Sin diseño todavía.</p>}
+          ) : <div className="dw-media none"><Icon name="image" size={24} />Sin diseño todavía</div>}
+          <dl className="dw-facts">
+            <div><dt>Fecha</dt><dd>{first ? <>{dayLabel(dayKey(first, d.timezone))}, <b>{time(first, d.timezone)}</b>{times.size > 1 && <small>Cada red tiene su propia hora</small>}</> : "Sin fecha"}</dd></div>
+            {d.client_name && <div><dt>Cliente</dt><dd>{d.client_name}</dd></div>}
+            <div><dt>Campaña</dt><dd>{d.campaign?.name ?? "Sin campaña"}</dd></div>
+            <div><dt>Repetición</dt><dd>{!d.recurrence ? "No se repite" : d.recurrence.frequency === "weekly" ? "Cada semana" : "Cada mes"}</dd></div>
+          </dl>
+          {d.media.length > 1 && <div className="dw-more">{d.media.slice(1).map((m) => <span className="mthumb" key={m.id} title={m.name}><Thumb thumb={m as Item["thumb"]} color={d.brand_color} /></span>)}</div>}
+        </div>
 
         <section className="dw-sec"><h3>Redes y horario</h3>
           {d.variants.length === 0 && <p className="muted" style={{ margin: 0 }}>Aún no eliges ninguna red.</p>}
@@ -153,14 +160,13 @@ function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () 
 
       {client ? (d.can.decide && changes === null && (
         <footer className="dw-f"><span className="grow" /><button className="btn" onClick={() => setChanges("")}>Pedir cambios</button><button className="btn primary" disabled={busy} onClick={() => act("approve", "Publicación aprobada")}>Aprobar</button></footer>
-      )) : (d.can.edit || d.can.cancel || d.can.delete || d.can.duplicate || d.can.decide) && (
+      )) : (d.can.edit || d.can.cancel || d.can.delete || d.can.duplicate) && (
         <footer className="dw-f">
-          {d.can.cancel && <button className="btn danger-ghost" disabled={busy} onClick={() => setAsk("cancel")}><Icon name="x" size={16} />Cancelar<span className="sr-only"> publicación</span></button>}
-          {d.can.delete && <button className="btn danger-ghost" disabled={busy} onClick={() => setAsk("delete")}><Icon name="trash" size={16} />Eliminar</button>}
+          {d.can.cancel && <button className="btn danger-ghost" disabled={busy} onClick={() => setAsk("cancel")}>Cancelar<span className="sr-only"> publicación</span></button>}
+          {d.can.delete && <button className="iconbtn danger" disabled={busy} onClick={() => setAsk("delete")} aria-label="Eliminar" title="Eliminar"><Icon name="trash" size={17} /></button>}
           <span className="grow" />
-          {d.can.decide && <button className="btn" disabled={busy} onClick={() => act("approve", "Publicación aprobada")}><Icon name="check" size={16} />Aprobar</button>}
-          {d.can.duplicate && <button className="btn" disabled={busy} onClick={duplicate}><Icon name="copy" size={16} />Duplicar</button>}
-          {d.can.duplicate && <button className="btn" onClick={() => setAsk("brands")}><Icon name="copy" size={16} />A otras marcas</button>}
+          {d.can.duplicate && <button className="btn" disabled={busy} onClick={duplicate}>Duplicar</button>}
+          {d.can.duplicate && <button className="btn" onClick={() => setAsk("brands")}>A otras marcas</button>}
           {d.can.edit && <Link className="btn primary" href={"/app/publicar?editar=" + d.id}><Icon name="edit" size={16} />Editar</Link>}
         </footer>
       )}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { dateTime, initials } from "@/lib/format";
 import { useSession } from "./session";
@@ -75,6 +75,9 @@ function Search() {
 export function Shell({ kind, sub, groups, children, topAction }: { kind: "agency" | "portal" | "console"; sub: string; groups: NavGroup[]; children: ReactNode; topAction?: ReactNode }) {
   const { me, logout } = useSession();
   const pathname = usePathname();
+  // En el celular el menú se desliza: la sección actual siempre queda a la vista.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => { const box = nav.current, a = box?.querySelector<HTMLElement>("[aria-current]"); if (box && a && box.scrollWidth > box.clientWidth) box.scrollLeft = a.offsetLeft - (box.clientWidth - a.offsetWidth) / 2; }, [pathname]);
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const demo = me.demo.connectors || me.demo.ai;
   const who = kind === "console" ? ROLE_NAMES[me.staff?.role ?? ""] ?? "" : me.current?.role_name ?? "";
@@ -83,8 +86,8 @@ export function Shell({ kind, sub, groups, children, topAction }: { kind: "agenc
     <div className={"app" + (kind === "portal" ? " portal" : "")}>
       <a className="skip" href="#main">Saltar al contenido</a>
       <aside className="side">
-        <div className="top-row"><Logo sub={sub} /></div>
-        <nav className="nav" aria-label="Secciones">
+        <div className="top-row"><Logo sub={sub} />{demo && <span className="only-mobile"><DemoFlag /></span>}</div>
+        <nav className="nav" ref={nav} aria-label="Secciones">
           {groups.map((g) => {
             const items = g.items.filter((i) => i.show !== false);
             if (items.length === 0) return null;
@@ -93,7 +96,7 @@ export function Shell({ kind, sub, groups, children, topAction }: { kind: "agenc
                 <div className="nav-label">{g.label}</div>
                 {items.map((i) => (
                   <Link key={i.href} href={i.href} aria-current={isCurrent(i.href) ? "page" : undefined}>
-                    <Icon name={i.icon} /><span>{i.label}</span>{i.count ? <em className="cnt">{i.count}</em> : null}
+                    <Icon name={i.icon} /><span>{i.label}</span>{i.count ? <em className="cnt">{i.count}</em> : i.pending ? <em className="soon">Pronto</em> : null}
                   </Link>
                 ))}
               </div>
@@ -117,10 +120,10 @@ export function Shell({ kind, sub, groups, children, topAction }: { kind: "agenc
           <div className="topbar">
             {kind === "agency" && <Search />}
             <span className="grow" />
-            {demo && <DemoFlag />}
+            {demo && <span className="not-mobile"><DemoFlag /></span>}
             {kind !== "console" && <Bell />}
             {topAction}
-            <button className="btn small only-mobile" onClick={logout}>Salir</button>
+            <button className="iconbtn only-mobile" onClick={logout} aria-label="Salir"><Icon name="out" /></button>
           </div>
           {children}
         </div>

@@ -24,7 +24,7 @@ async function seed(page: Page, title: string, date: string, hour = "15:00"): Pr
     return (await r.json()).id as string;
   }, { title, at: `${date}T${hour}:00-05:00` });
 }
-const card = (page: Page, title: string) => page.locator(".slot").filter({ hasText: title });
+const card = (page: Page, title: string) => page.locator(".pcard").filter({ hasText: title });
 const cell = (page: Page, date: string) => page.locator(`[data-day="${date}"]`);
 
 test("PUB-04 mes, semana, día y lista en computadora, tableta y celular, accesibles y sin desplazamiento horizontal @adaptable", async ({ page }) => {
@@ -41,8 +41,8 @@ test("PUB-04 mes, semana, día y lista en computadora, tableta y celular, accesi
 
 test("PUB-04 cada celda tiene su «+», incluso los días que ya pasaron, y abre el editor con esa fecha", async ({ page }) => {
   await open(page, "administrador", "/app/calendario?vista=mes");
-  const cells = await page.locator(".mday").count();
-  await expect(page.locator(".mday .add")).toHaveCount(cells);
+  const cells = await page.locator(".cday").count();
+  await expect(page.locator(".cday .cal-add")).toHaveCount(cells);
   await page.goto("/app/calendario?vista=mes&fecha=" + day(12));
   await cell(page, day(12)).getByRole("button", { name: /^Crear publicación/ }).click();
   await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(day(12));
@@ -57,7 +57,7 @@ test("PUB-04 las tarjetas muestran logotipo de la red, miniatura, título, hora 
   await expect(c).toContainText("09:00");
   await expect(c).toContainText("Programado");
   await expect(c.locator("svg.net-logo")).toHaveCount(1);
-  await expect.poll(() => c.locator(".slot-art img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => c.locator(".pc-art img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   const filters = page.getByRole("group", { name: "Filtros" });
   await filters.getByLabel("Filtrar por campaña").selectOption({ label: "Verano con café · Café Tunki" });
   await filters.getByLabel("Filtrar por estado").selectOption({ label: "Programado" });
@@ -73,6 +73,35 @@ test("PUB-04 las tarjetas muestran logotipo de la red, miniatura, título, hora 
   await expect(page).toHaveURL(/cliente=/);
 });
 
+test("PUB-04 el resumen por estado cuenta las publicaciones visibles y filtra al tocarlo sin perder las demás cifras", async ({ page }) => {
+  await open(page, "administrador", `/app/calendario?vista=semana&fecha=${day(2)}`);
+  const states = page.getByRole("group", { name: "Resumen por estado" });
+  const count = async (n: RegExp) => Number((await states.getByRole("button", { name: n }).innerText()).match(/\d+$/)![0]);
+  const total = await count(/^Todas/), scheduled = await count(/^Programado/);
+  expect(scheduled).toBeGreaterThan(0);
+  await states.getByRole("button", { name: /^Programado/ }).click();
+  await expect(page).toHaveURL(/estado=/);
+  await expect(page.locator(".pcard").filter({ hasNotText: "Programado" })).toHaveCount(0);
+  await expect(card(page, "Método V60 en casa")).toBeVisible();
+  expect(await count(/^Todas/)).toBe(total);
+  await states.getByRole("button", { name: /^Programado/ }).click();
+  await expect(page).not.toHaveURL(/estado=/);
+});
+
+test("PUB-04 en el celular el mes completo cabe en pantalla y al tocar un día se ve su agenda y se puede crear", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "disenador", "/app/calendario?vista=mes&fecha=" + day(23));
+  const title = name("Agenda");
+  await seed(page, title, day(23));
+  await page.goto("/app/calendario?vista=mes&fecha=" + day(24));
+  await expect(card(page, title)).toHaveCount(0);
+  await page.locator(`.pk-day[data-day="${day(23)}"]`).click();
+  await expect(card(page, title)).toContainText("15:00");
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("button", { name: /^Crear publicación el/ }).click();
+  await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(day(23));
+});
+
 test("PUB-04 arrastrar una tarjeta la reprograma sin recargar, y «Deshacer» la devuelve", async ({ page }) => {
   await open(page, "disenador", "/app/calendario?vista=mes&fecha=" + day(20));
   const title = name("Arrastre");
@@ -83,9 +112,9 @@ test("PUB-04 arrastrar una tarjeta la reprograma sin recargar, y «Deshacer» la
   await cell(page, day(21)).scrollIntoViewIfNeeded();
   await card(page, title).dragTo(cell(page, day(21)));
   await expect(page.getByText(/^Reprogramada para el/)).toBeVisible();
-  await expect(cell(page, day(21)).locator(".slot").filter({ hasText: title })).toContainText("15:00");
+  await expect(cell(page, day(21)).locator(".pcard").filter({ hasText: title })).toContainText("15:00");
   await page.getByRole("button", { name: "Deshacer" }).click();
-  await expect(cell(page, day(20)).locator(".slot").filter({ hasText: title })).toBeVisible();
+  await expect(cell(page, day(20)).locator(".pcard").filter({ hasText: title })).toBeVisible();
   expect(await page.evaluate(() => (window as never as { same?: boolean }).same)).toBe(true);
 });
 

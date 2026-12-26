@@ -42,7 +42,7 @@ test.describe("Agencia", () => {
     await settle(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Hola,");
     await expect(page.getByText("por aprobar del cliente")).toBeVisible();
-    await expect(page.getByText("DEMO · datos de prueba").first()).toBeVisible();
+    await expect(page.getByText("DEMO · datos de prueba").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole("region", { name: "Marcas" })).toContainText("Café Tunki");
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);

@@ -17,17 +17,17 @@ function Frame({ children }: { children: React.ReactNode }) {
       { label: "Tareas", href: "/app/tareas", icon: "task", show: can("content.create") },
       { label: "Biblioteca", href: "/app/biblioteca", icon: "image" },
       { label: "Cola de reintentos", href: "/app/cola", icon: "refresh", show: can("content.schedule") },
-      { label: "Bandeja", href: "/app/pendiente/bandeja", icon: "inbox" },
-      { label: "Reportes", href: "/app/pendiente/reportes", icon: "file", show: can("reports.view") },
+      { label: "Bandeja", href: "/app/pendiente/bandeja", icon: "inbox", pending: true },
+      { label: "Reportes", href: "/app/pendiente/reportes", icon: "file", pending: true, show: can("reports.view") },
     ] },
     { label: "Pauta y crecimiento", items: [
       { label: "Análisis con IA", href: "/app/ia", icon: "spark", show: can("reports.view") },
-      { label: "Meta Ads", href: "/app/pendiente/meta-ads", icon: "megaphone", show: can("ads.view") },
-      { label: "Google Ads", href: "/app/pendiente/google-ads", icon: "megaphone", show: can("ads.view") },
-      { label: "Campañas", href: "/app/pendiente/campanas", icon: "tag" },
-      { label: "Competidores", href: "/app/pendiente/competidores", icon: "chart" },
-      { label: "Hashtags", href: "/app/pendiente/hashtags", icon: "tag" },
-      { label: "SmartLinks", href: "/app/pendiente/smartlinks", icon: "link" },
+      { label: "Meta Ads", href: "/app/pendiente/meta-ads", icon: "megaphone", pending: true, show: can("ads.view") },
+      { label: "Google Ads", href: "/app/pendiente/google-ads", icon: "target", pending: true, show: can("ads.view") },
+      { label: "Campañas", href: "/app/pendiente/campanas", icon: "flag", pending: true },
+      { label: "Competidores", href: "/app/pendiente/competidores", icon: "trophy", pending: true },
+      { label: "Hashtags", href: "/app/pendiente/hashtags", icon: "hash", pending: true },
+      { label: "SmartLinks", href: "/app/pendiente/smartlinks", icon: "link", pending: true },
     ] },
     { label: "Configuración", items: [
       { label: "Conexiones", href: "/app/conexiones", icon: "plug" },
@@ -39,7 +39,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     ] },
   ];
   return (
-    <Shell kind="agency" sub={me.current!.name} groups={groups} topAction={can("content.create") ? <Link className="btn primary" href="/app/publicar"><Icon name="plus" />Nueva publicación</Link> : null}>
+    <Shell kind="agency" sub={me.current!.name} groups={groups} topAction={can("content.create") ? <Link className="btn primary top-new" href="/app/publicar"><Icon name="plus" /><span>Nueva publicación</span></Link> : null}>
       {children}
     </Shell>
   );
