@@ -8,6 +8,7 @@ use App\Integrations\Data\MetricPoint;
 use App\Integrations\Data\OAuthTokens;
 use App\Integrations\Data\PublishRequest;
 use App\Integrations\Data\PublishResult;
+use App\Integrations\Data\PublishStatus;
 use App\Integrations\Exceptions\FatalPublishException;
 use App\Integrations\Exceptions\RateLimitedException;
 use App\Integrations\Exceptions\RetryableException;
@@ -16,7 +17,7 @@ use App\Integrations\Exceptions\TokenExpiredException;
 /**
  * Conector de prueba: responde como una plataforma real, con datos estables
  * (el mismo id de cuenta y la misma fecha dan siempre el mismo número).
- * Se usa mientras los trámites no estén aprobados y en las pruebas automáticas.
+ * Solo lo entregan las pruebas automáticas (APP_ENV=testing). La aplicación nunca lo usa en lugar de una red real.
  *
  * Para probar la cola de reintentos, PublishRequest::platformOptions['_fake_scenario'] acepta:
  *   ok · temporary_error · rate_limited · token_expired · fatal
@@ -97,7 +98,7 @@ final class FakeConnector implements PlatformConnector
         $key = $request->idempotencyKey;
         $failed = self::$failures[$key] ?? 0;
 
-        if ($scenario !== 'ok' && $failed < $failTimes) {
+        if (!in_array($scenario, ['ok', 'processing'], true) && $failed < $failTimes) {
             self::$failures[$key] = $failed + 1;
             match ($scenario) {
                 'temporary_error' => throw new RetryableException('La plataforma respondió 503 (simulado).', 503),
@@ -115,7 +116,30 @@ final class FakeConnector implements PlatformConnector
         }
         $private = $this->platform === 'tiktok' && ($request->platformOptions['privacy_level'] ?? null) === 'SELF_ONLY';
         $id = substr(sha1($key), 0, 16);
+        if ($scenario === 'processing') {
+            return PublishResult::submitted("fake-ref-$id");
+        }
         return new PublishResult("fake-post-$id", "https://example.invalid/{$this->platform}/$id", $private);
+    }
+
+    /** Respuestas para las pruebas del paso «enviada → confirmada». */
+    public static ?PublishStatus $nextStatus = null;
+
+    public function checkPublication(OAuthTokens $tokens, string $externalAccountId, string $ref, array $accountMeta = []): PublishStatus
+    {
+        return self::$nextStatus ?? PublishStatus::confirmed('fake-post-'.substr($ref, 9), 'https://example.invalid/'.$this->platform.'/'.substr($ref, 9));
+    }
+
+    public function fetchPosts(OAuthTokens $tokens, string $externalAccountId, \DateTimeImmutable $since, array $accountMeta = []): array
+    {
+        return [];
+    }
+
+    public function revoke(OAuthTokens $tokens): void {}
+
+    public function verifyCredentials(): array
+    {
+        return ['ok' => false, 'detail' => 'Conector de pruebas automáticas.'];
     }
 
     public function supportsPublishing(): bool
@@ -134,5 +158,6 @@ final class FakeConnector implements PlatformConnector
     public static function reset(): void
     {
         self::$failures = [];
+        self::$nextStatus = null;
     }
 }

@@ -3,10 +3,12 @@
 namespace App\Integrations\Contracts;
 
 use App\Integrations\Data\ExternalAccount;
+use App\Integrations\Data\ExternalPost;
 use App\Integrations\Data\MetricPoint;
 use App\Integrations\Data\OAuthTokens;
 use App\Integrations\Data\PublishRequest;
 use App\Integrations\Data\PublishResult;
+use App\Integrations\Data\PublishStatus;
 
 /**
  * Contrato único para todas las plataformas. Las pantallas, jobs y reportes
@@ -38,6 +40,23 @@ interface PlatformConnector
      * Lanza RetryableException, RateLimitedException, TokenExpiredException o FatalPublishException.
      */
     public function publish(OAuthTokens $tokens, PublishRequest $request): PublishResult;
+
+    /**
+     * Pregunta a la red por un envío que quedó en proceso ($ref viene de PublishResult::ref). Si la red necesita un paso más
+     * para publicarlo (p. ej. el contenedor de Instagram ya está listo), también lo da.
+     *
+     * @param array<string,mixed> $accountMeta
+     */
+    public function checkPublication(OAuthTokens $tokens, string $externalAccountId, string $ref, array $accountMeta = []): PublishStatus;
+
+    /** Publicaciones recientes de la cuenta con las métricas que entrega la red. @param array<string,mixed> $accountMeta @return ExternalPost[] */
+    public function fetchPosts(OAuthTokens $tokens, string $externalAccountId, \DateTimeImmutable $since, array $accountMeta = []): array;
+
+    /** Retira en la red el permiso dado a Plannio, si la red lo permite. */
+    public function revoke(OAuthTokens $tokens): void;
+
+    /** Comprueba con la propia red que el ID y el secreto de la aplicación son válidos. @return array{ok:bool,detail:string} */
+    public function verifyCredentials(): array;
 
     /** true si la plataforma permite publicar (GA4, Ads y Canva no). */
     public function supportsPublishing(): bool;

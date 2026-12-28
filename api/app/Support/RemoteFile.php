@@ -40,7 +40,7 @@ final class RemoteFile
                 'allow_redirects' => false, 'proxy' => '',
                 'curl' => [CURLOPT_RESOLVE => ["$host:443:{$ips[0]}"]],
                 'progress' => function ($total, $done) {
-                    if (max($total, $done) > MediaStore::MAX_BYTES) {
+                    if (max($total, $done) > MediaStore::REMOTE_MAX_BYTES) {
                         throw new RuntimeException('El archivo supera los 50 MB');
                     }
                 },
@@ -54,7 +54,7 @@ final class RemoteFile
         file_put_contents($tmp, $r->body());
         $file = new UploadedFile($tmp, basename((string) ($parts['path'] ?? '')) ?: 'archivo', null, null, true);
         // Se valida por el contenido real, no por lo que diga el servidor.
-        if (! in_array($file->getMimeType(), MediaStore::MIMES, true)) {
+        if (! isset(MediaStore::TYPES[MediaStore::mime($file)])) {
             throw new RuntimeException('El enlace no es una imagen o video admitido');
         }
 

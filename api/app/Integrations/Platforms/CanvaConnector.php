@@ -2,6 +2,9 @@
 
 namespace App\Integrations\Platforms;
 
+use App\Integrations\Data\OAuthTokens;
+use App\Integrations\Exceptions\NotConfiguredException;
+
 /** Canva Connect: autorización con PKCE (code_challenge S256). No publica; importa diseños. */
 final class CanvaConnector extends AbstractOAuthConnector
 {
@@ -12,6 +15,31 @@ final class CanvaConnector extends AbstractOAuthConnector
         $clone = clone $this;
         $clone->codeChallenge = $codeChallenge;
         return $clone;
+    }
+
+    protected function label(): string
+    {
+        return 'Canva';
+    }
+
+    public function exchangeCode(string $code): OAuthTokens
+    {
+        throw new NotConfiguredException('La importación de diseños de Canva todavía no está implementada.');
+    }
+
+    public function refresh(OAuthTokens $tokens): OAuthTokens
+    {
+        throw new NotConfiguredException('La importación de diseños de Canva todavía no está implementada.');
+    }
+
+    public function listAccounts(OAuthTokens $tokens): array
+    {
+        return [];
+    }
+
+    public function verifyCredentials(): array
+    {
+        return ['ok' => false, 'detail' => 'La importación de diseños de Canva todavía no está implementada.'];
     }
 
     protected function authorizeEndpoint(): string

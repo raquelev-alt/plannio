@@ -5,6 +5,8 @@ namespace App\Connections\Jobs;
 use App\Connections\TokenExpiryEvaluator;
 use App\Integrations\ConnectorRegistry;
 use App\Integrations\Exceptions\TokenExpiredException;
+use App\Integrations\IntegrationSettings;
+use App\Support\TenantContext;
 use App\Support\TokenVault;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,7 +24,7 @@ final class CheckTokenExpiryJob implements ShouldQueue
 {
     use Dispatchable, Queueable;
 
-    public function handle(TokenExpiryEvaluator $evaluator, ConnectorRegistry $registry, TokenVault $vault): void
+    public function handle(TokenExpiryEvaluator $evaluator, ConnectorRegistry $registry, TokenVault $vault, IntegrationSettings $integrations): void
     {
         $accounts = DB::connection('platform')->select(<<<SQL
             SELECT sa.id, sa.tenant_id, sa.platform_code, sa.status, sa.token_expires_at, sa.admin_action_required,
@@ -30,7 +32,8 @@ final class CheckTokenExpiryJob implements ShouldQueue
             FROM social_accounts sa
             LEFT JOIN account_credentials ac ON ac.tenant_id = sa.tenant_id AND ac.social_account_id = sa.id
             WHERE sa.deleted_at IS NULL AND sa.status IN ('connected','expiring','expired')
-        SQL);
+              AND (? OR NOT ('fake' = ANY (COALESCE(ac.scopes, '{}'))))
+        SQL, [$registry->forcesFake() ? 'true' : 'false']);
 
         foreach ($accounts as $a) {
             $now = new \DateTimeImmutable();
@@ -40,12 +43,15 @@ final class CheckTokenExpiryJob implements ShouldQueue
 
             if ($result->tryRefresh) {
                 try {
-                    $settings = (array) DB::connection('platform')->selectOne('SELECT * FROM integration_settings WHERE platform_code = ?', [$a->platform_code]);
-                    $settings += $vault->integrationSecrets($a->platform_code);
-                    $tokens = $registry->for($a->platform_code, $settings)->refresh($vault->tokensFor($a->id, $a->tenant_id));
-                    $vault->store($a->id, $a->tenant_id, $tokens);
+                    // Los accesos están protegidos por agencia: se leen y se guardan dentro de su contexto.
+                    $tokens = TenantContext::run($a->tenant_id, function () use ($a, $registry, $vault, $integrations) {
+                        $new = $registry->for($a->platform_code, $integrations->for($a->platform_code))->refresh($vault->tokensFor($a->id));
+                        $vault->store($a->id, $a->tenant_id, $new);
+
+                        return $new;
+                    });
                     $this->event($a, 'refreshed');
-                    $result = $evaluator->evaluate($tokens->expiresAt, $now, true);
+                    $result = $evaluator->evaluate($tokens->reauthorizeAt(), $now, true);
                 } catch (TokenExpiredException) {
                     $refreshFailed = true;
                 } catch (\Throwable) {
