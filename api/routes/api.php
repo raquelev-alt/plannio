@@ -1,16 +1,23 @@
 <?php
 
+use App\Http\Controllers\Agency\AdsController;
 use App\Http\Controllers\Agency\BrandController;
 use App\Http\Controllers\Agency\CalendarController;
 use App\Http\Controllers\Agency\ConnectionController;
 use App\Http\Controllers\Agency\ContentController;
+use App\Http\Controllers\Agency\GrowthController;
 use App\Http\Controllers\Agency\InboxController;
 use App\Http\Controllers\Agency\InsightController;
 use App\Http\Controllers\Agency\SettingsController;
+use App\Http\Controllers\Agency\SmartLinkController;
 use App\Http\Controllers\Agency\TeamController;
 use App\Http\Controllers\Agency\WorkController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Console\ConsoleController;
+use App\Http\Controllers\Console\IntegrationController;
+use App\Http\Controllers\Site\PublicConnectController;
+use App\Http\Controllers\Site\PublicMediaController;
+use App\Http\Controllers\Site\PublicSmartLinkController;
 use App\Http\Controllers\Site\SiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +34,19 @@ Route::prefix('public')->group(function () {
         Route::get('demo-slots', [SiteController::class, 'demoSlots']);
         Route::post('pageview', [SiteController::class, 'pageview']);
         Route::post('cookies', [SiteController::class, 'cookies']);
+    });
+    // Las redes descargan de aquí las fotos y videos con una dirección firmada que vence.
+    Route::get('media/{tenant}/{file}.{ext}', [PublicMediaController::class, 'show'])->middleware('throttle:media')->where(['tenant' => '[0-9a-f-]{36}', 'file' => '[0-9a-f-]{36}', 'ext' => '[a-z0-9]{2,4}']);
+    Route::middleware('throttle:public-read')->group(function () {
+        Route::get('l/{slug}', [PublicSmartLinkController::class, 'show']);
+        Route::post('l/{slug}/view', [PublicSmartLinkController::class, 'view']);
+        Route::get('l/{slug}/go/{button?}', [PublicSmartLinkController::class, 'go']);
+    });
+    Route::middleware('throttle:public-connect')->group(function () {
+        Route::get('connect/{token}', [PublicConnectController::class, 'show']);
+        Route::post('connect/{token}/start', [PublicConnectController::class, 'start']);
+        Route::post('connect/{token}/complete', [PublicConnectController::class, 'complete']);
+        Route::post('connect/{token}/select', [PublicConnectController::class, 'select']);
     });
     Route::middleware('throttle:public-forms')->group(function () {
         Route::post('leads', [SiteController::class, 'lead']);
@@ -94,6 +114,33 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('brands/{brand}/connections/{group}/start', [ConnectionController::class, 'start']);
         Route::post('brands/{brand}/connection-requests', [ConnectionController::class, 'requestLink']);
         Route::post('connections/complete', [ConnectionController::class, 'complete']);
+        Route::post('connections/select', [ConnectionController::class, 'select']);
+        Route::post('connections/{account}/sync', [ConnectionController::class, 'sync']);
+        Route::get('connections/{account}/creator-info', [ConnectionController::class, 'creatorInfo']);
+        Route::put('brands/{brand}/ai-limit', [InsightController::class, 'setAiLimit']);
+
+        Route::get('smartlinks', [SmartLinkController::class, 'index']);
+        Route::post('smartlinks', [SmartLinkController::class, 'store']);
+        Route::get('smartlinks/{link}', [SmartLinkController::class, 'show']);
+        Route::put('smartlinks/{link}', [SmartLinkController::class, 'update']);
+        Route::post('smartlinks/{link}/status', [SmartLinkController::class, 'setStatus']);
+        Route::delete('smartlinks/{link}', [SmartLinkController::class, 'destroy']);
+
+        Route::get('hashtags', [GrowthController::class, 'hashtags']);
+        Route::put('hashtag-sets/{set}', [GrowthController::class, 'updateCollection']);
+        Route::delete('hashtag-sets/{set}', [GrowthController::class, 'destroyCollection']);
+        Route::get('competitors', [GrowthController::class, 'competitors']);
+        Route::post('competitors', [GrowthController::class, 'storeCompetitor']);
+        Route::get('competitors/{competitor}', [GrowthController::class, 'competitor']);
+        Route::delete('competitors/{competitor}', [GrowthController::class, 'destroyCompetitor']);
+        Route::post('competitors/{competitor}/sync', [GrowthController::class, 'syncCompetitor']);
+        Route::post('competitors/{competitor}/metrics', [GrowthController::class, 'competitorMetrics']);
+        Route::post('competitors/{competitor}/notes', [GrowthController::class, 'competitorNote']);
+
+        Route::get('ads/{platform}', [AdsController::class, 'index'])->where('platform', 'meta_ads|google_ads');
+        Route::post('ads/accounts/{account}/sync', [AdsController::class, 'sync']);
+        Route::post('ads/accounts/{account}/campaigns', [AdsController::class, 'store']);
+        Route::put('ads/campaigns/{campaign}', [AdsController::class, 'update']);
         Route::get('connections/expiring', [ConnectionController::class, 'expiring']);
         Route::delete('connections/{account}', [ConnectionController::class, 'disconnect']);
 
@@ -156,6 +203,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('settings/alert-rules/{rule}', [SettingsController::class, 'alertRule']);
         Route::put('settings/onboarding', [SettingsController::class, 'onboarding']);
         Route::get('billing', [SettingsController::class, 'billing']);
+        Route::post('billing/plan-request', [SettingsController::class, 'requestPlan']);
         Route::get('audit', [SettingsController::class, 'audit']);
     });
 
@@ -175,8 +223,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('team', [$c, 'team'])->middleware('staff:staff.view');
         Route::post('team', [$c, 'inviteStaff'])->middleware('staff:staff.manage');
         Route::put('team/{user}', [$c, 'updateStaff'])->middleware('staff:staff.manage');
-        Route::get('integrations', [$c, 'integrations'])->middleware('staff:integrations.view');
-        Route::put('integrations/{platform}', [$c, 'updateIntegration'])->middleware('staff:integrations.manage');
+        Route::get('integrations', [IntegrationController::class, 'index'])->middleware('staff:integrations.view');
+        Route::middleware('staff:integrations.manage')->group(function () {
+            Route::put('integrations/ai/{provider}', [IntegrationController::class, 'updateAi']);
+            Route::post('integrations/ai/{provider}/verify', [IntegrationController::class, 'verifyAi']);
+            Route::put('integrations/{group}', [IntegrationController::class, 'update']);
+            Route::post('integrations/{group}/verify', [IntegrationController::class, 'verify']);
+        });
         Route::get('site', [$c, 'siteContent'])->middleware('staff:site.view');
         Route::put('site/company', [$c, 'saveCompany'])->middleware('staff:site.edit');
         Route::put('site/content/{key}', [$c, 'saveSiteContent'])->middleware('staff:site.edit');

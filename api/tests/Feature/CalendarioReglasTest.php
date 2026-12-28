@@ -226,7 +226,7 @@ it('PUB-03 no se programa TikTok sin sus opciones obligatorias', function () {
 it('PUB-01 editar una publicación programada la mantiene en la cola de publicación', function () {
     $a = agency();
     withTokens($a);
-    $id = draft($a);
+    $id = draft($a, 0, 'designer', ['media_asset_ids' => [photo($a, 0, 'video', 12)]]);
     $v = as_($a, 'designer')->postJson("/api/content/$id/schedule")->assertOk()->json('lock_version');
     as_($a, 'designer')->putJson("/api/content/$id", ['title' => 'Corregida', 'lock_version' => $v,
         'variants' => [['social_account_id' => $a['accounts'][0], 'format' => 'reel', 'scheduled_at' => now()->addDay()->toIso8601String()]]])->assertOk()->assertJsonPath('status', 'scheduled');

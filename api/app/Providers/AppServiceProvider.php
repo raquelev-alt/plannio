@@ -2,11 +2,9 @@
 
 namespace App\Providers;
 
-use App\Ai\AiQuota;
+use App\Ai\AiSettings;
 use App\Ai\Contracts\AiProvider;
-use App\Ai\FakeAiProvider;
 use App\Integrations\ConnectorRegistry;
-use App\Integrations\Exceptions\NotConfiguredException;
 use App\Policies\AgencyPolicy;
 use App\Policies\ContentPolicy;
 use App\Publishing\CacheCounterStore;
@@ -27,18 +25,11 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ConnectorRegistry::class, fn () => new ConnectorRegistry((bool) config('plannio.force_fake_connectors')));
         $this->app->singleton(CounterStore::class, CacheCounterStore::class);
         $this->app->bind(\App\Messaging\MailProvider::class, \App\Messaging\LaravelMailProvider::class);
-        $this->app->singleton(AiQuota::class, fn () => new AiQuota((int) config('plannio.ai.analyses_per_brand_per_month')));
         $this->app->singleton(RetryPolicy::class, fn () => new RetryPolicy(
             (int) config('plannio.publishing.max_attempts'), (int) config('plannio.publishing.base_delay_seconds'),
             (int) config('plannio.publishing.multiplier'), (int) config('plannio.publishing.max_delay_seconds'),
             (float) config('plannio.publishing.jitter_ratio')));
-        $this->app->bind(AiProvider::class, function () {
-            if (config('plannio.ai.fake')) {
-                return new FakeAiProvider;
-            }
-            // El proveedor real (Claude / ChatGPT) se implementa cuando la empresa defina claves y política de uso (decisión abierta).
-            throw new NotConfiguredException('La IA real aún no está configurada. Activa PLANNIO_AI_FAKE=true fuera de producción.');
-        });
+        $this->app->bind(AiProvider::class, fn ($app) => $app->make(AiSettings::class)->make());
     }
 
     public function boot(): void
@@ -61,6 +52,7 @@ final class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(15, $max * 10)->by('login-ip:'.$r->ip()),
         ]);
         RateLimiter::for('public-forms', fn (Request $r) => Limit::perMinute(10)->by('form:'.$r->ip()));
+        RateLimiter::for('public-connect', fn (Request $r) => Limit::perMinute(30)->by('conectar:'.$r->ip()));
         RateLimiter::for('public-read', fn (Request $r) => Limit::perMinute(240)->by('pub:'.$r->ip()));
 
         Gate::define('agency.permission', [AgencyPolicy::class, 'permission']);

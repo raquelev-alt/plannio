@@ -87,9 +87,41 @@ function staff(string $role): TestCase
 function draft(array $agency, int $brand = 0, string $as = 'designer', array $extra = []): string
 {
     return as_($agency, $as)->postJson('/api/content', $extra + [
-        'brand_id' => $agency['brands'][$brand], 'title' => 'Publicación de prueba', 'base_text' => 'Texto de prueba',
+        'media_asset_ids' => $extra['media_asset_ids'] ?? [photo($agency, $brand)], 'brand_id' => $agency['brands'][$brand], 'title' => 'Publicación de prueba', 'base_text' => 'Texto de prueba',
         'variants' => [['social_account_id' => $agency['accounts'][$brand], 'format' => 'feed', 'scheduled_at' => now()->addDays(2)->toIso8601String()]],
     ])->assertCreated()->json('id');
+}
+
+/** Foto ya guardada en la biblioteca de la marca (Instagram no publica sin archivo). */
+function photo(array $a, int $brand = 0, string $kind = 'image', ?float $seconds = null): string
+{
+    $mime = $kind === 'image' ? 'image/png' : 'video/mp4';
+    $file = row("INSERT INTO files (tenant_id, disk, path, original_name, mime_type, size_bytes, source) VALUES (?, 'local', ?, 'archivo', ?, 1000, 'upload') RETURNING id", [$a['tenant'], 'prueba/'.Str::random(12), $mime])->id;
+
+    return row("INSERT INTO media_assets (tenant_id, brand_id, file_id, source, name, kind, width, height, duration_seconds) VALUES (?, ?, ?, 'upload', 'Archivo', ?, 1080, 1080, ?) RETURNING id", [$a['tenant'], $a['brands'][$brand], $file, $kind, $seconds])->id;
+}
+
+/** Métricas diarias de 60 días en la cuenta de la marca. */
+function metrics(array $a, int $brand = 0): void
+{
+    row("INSERT INTO account_metrics_daily (tenant_id, social_account_id, metric_on, metric_code, value)
+        SELECT ?, ?, current_date - d, m, 100 + d FROM generate_series(1, 60) d, unnest(ARRAY['ig.reach','ig.interactions','ig.followers']) m RETURNING value", [$a['tenant'], $a['accounts'][$brand]]);
+}
+
+/** Conectores oficiales con credenciales de aplicación inventadas. Las respuestas de la red las define cada prueba con Http::fake: comprueban el contrato, no una integración real. */
+function live(): void
+{
+    config(['plannio.urls.media' => 'https://plannio-prueba.example', 'plannio.platforms.meta.client_id' => 'app-1', 'plannio.platforms.meta.client_secret' => 'secreto-meta', 'plannio.platforms.google.client_id' => 'g-1', 'plannio.platforms.google.client_secret' => 'secreto-google',
+        'plannio.platforms.tiktok.client_id' => 't-1', 'plannio.platforms.tiktok.client_secret' => 'secreto-tiktok', 'plannio.platforms.linkedin.client_id' => 'l-1', 'plannio.platforms.linkedin.client_secret' => 'secreto-linkedin']);
+    app()->instance(App\Integrations\ConnectorRegistry::class, new App\Integrations\ConnectorRegistry(false));
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+}
+
+/** Accesos con todos los permisos de la red, como los que deja una autorización completa. */
+function authorize_account(array $a, string $account, string $platform, ?array $scopes = null): void
+{
+    TenantContext::run($a['tenant'], fn () => app(TokenVault::class)->store($account, $a['tenant'],
+        new OAuthTokens('token-de-la-red', null, new DateTimeImmutable('+50 days'), $scopes ?? array_keys(App\Integrations\IntegrationSettings::PERMISSIONS[$platform]))));
 }
 
 /** Contraseña demo del entorno de pruebas (phpunit.xml). Nunca la de la demostración real. */

@@ -205,45 +205,6 @@ final class ConsoleController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    // ---- OPE-03 Integraciones ---------------------------------------------------------------
-    public function integrations(): JsonResponse
-    {
-        $db = $this->platform();
-
-        // Nunca se devuelven secretos: solo si hay uno guardado.
-        return response()->json(['data' => $db->select('SELECT i.platform_code, p.name, p.kind, p.stage, i.environment, i.is_enabled, i.use_fake_connector, i.client_id, i.api_version, i.api_version_review_on,
-              i.redirect_uri, i.scopes, i.project_daily_publish_limit, i.account_daily_publish_limit, i.access_status, i.restriction_note, (i.client_secret_enc IS NOT NULL) AS has_secret
-            FROM platform_integrations i JOIN platforms p ON p.code = i.platform_code ORDER BY p.stage, p.name'),
-            'applications' => $db->select('SELECT platform_code, application_kind, status, submitted_on, decided_on, next_step FROM platform_access_applications ORDER BY platform_code'),
-            'force_fake' => (bool) config('plannio.force_fake_connectors')]);
-    }
-
-    public function updateIntegration(Request $request, string $platform, TokenVault $vault): JsonResponse
-    {
-        $d = $request->validate(['client_id' => ['nullable', 'string', 'max:200'], 'client_secret' => ['nullable', 'string', 'max:500'], 'api_version' => ['nullable', 'string', 'max:20'],
-            'redirect_uri' => ['nullable', 'url'], 'is_enabled' => ['required', 'boolean'], 'environment' => ['required', 'in:test,production'], 'use_fake_connector' => ['required', 'boolean'],
-            'access_status' => ['required', 'in:not_requested,testing,in_review,approved,restricted']]);
-        $db = $this->platform();
-        $cur = $db->selectOne('SELECT platform_code, (client_secret_enc IS NOT NULL) AS has_secret FROM platform_integrations WHERE platform_code = ?', [$platform]);
-        abort_if($cur === null, 404, 'No encontramos esta integración.');
-        // No se pasa a producción ni se apaga el conector de prueba sin trámite aprobado y credenciales completas.
-        $real = $d['environment'] === 'production' || ! $d['use_fake_connector'];
-        if ($real) {
-            abort_if($d['access_status'] !== 'approved', 422, 'El trámite de acceso debe estar aprobado antes de usar datos reales.');
-            abort_if(empty($d['client_id']) || (! $cur->has_secret && empty($d['client_secret'])), 422, 'Faltan las credenciales (ID y secreto) de la aplicación.');
-            abort_if($d['environment'] === 'production' && $d['use_fake_connector'], 422, 'Producción no puede usar el conector de prueba.');
-        }
-        $db->update('UPDATE platform_integrations SET client_id = ?, api_version = ?, redirect_uri = ?, is_enabled = ?, environment = ?, use_fake_connector = ?, access_status = ?, updated_by = ? WHERE platform_code = ?',
-            [$d['client_id'] ?? null, $d['api_version'] ?? null, $d['redirect_uri'] ?? null, $d['is_enabled'] ? 'true' : 'false', $d['environment'], $d['use_fake_connector'] ? 'true' : 'false', $d['access_status'], $request->user()->id, $platform]);
-        if (! empty($d['client_secret'])) {
-            $db->update("UPDATE platform_integrations SET client_secret_enc = decode(?, 'base64') WHERE platform_code = ?", [base64_encode($vault->encrypt($d['client_secret'])), $platform]);
-        }
-        unset($d['client_secret']);
-        $this->staff()->audit('integration.updated', 'platform_integration', $platform, null, $d);
-
-        return response()->json(['ok' => true]);
-    }
-
     // ---- PLA-04 / CMS Contenido del sitio (versionado) ---------------------------------------
     public function siteContent(): JsonResponse
     {

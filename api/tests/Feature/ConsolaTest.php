@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 /*
@@ -111,17 +112,53 @@ it('PLA-02 cambiar un precio deja historial y los planes mantienen los valores d
     staff('comercial')->putJson('/api/console/plans/inicial', ['price_monthly' => 99] + $body)->assertOk();   // se restaura el precio definido
 });
 
-it('OPE-03 las integraciones nunca devuelven secretos y no pasan a real sin trámite aprobado', function () {
-    $base = ['client_id' => 'id-de-prueba', 'client_secret' => 'secreto-super-privado', 'is_enabled' => true, 'environment' => 'test', 'use_fake_connector' => true, 'access_status' => 'in_review'];
-    staff('tecnico')->putJson('/api/console/integrations/linkedin', $base)->assertOk();
-    $list = staff('tecnico')->getJson('/api/console/integrations')->assertOk();
-    $li = collect($list->json('data'))->firstWhere('platform_code', 'linkedin');
-    expect($li['has_secret'])->toBeTrue()->and(json_encode($list->json()))->not->toContain('secreto-super-privado')->not->toContain('client_secret_enc');
-    $raw = DB::connection('platform')->selectOne("SELECT encode(client_secret_enc, 'escape') AS s FROM platform_integrations WHERE platform_code = 'linkedin'")->s;
-    expect($raw)->not->toContain('secreto-super-privado');
-    expect(json_encode(staff('auditor')->getJson('/api/console/audit')->json()))->not->toContain('secreto-super-privado');
-    staff('tecnico')->putJson('/api/console/integrations/linkedin', ['use_fake_connector' => false] + $base)->assertStatus(422)->assertJsonPath('message', 'El trámite de acceso debe estar aprobado antes de usar datos reales.');
-    staff('tecnico')->putJson('/api/console/integrations/linkedin', ['environment' => 'production', 'access_status' => 'approved'] + $base)->assertStatus(422);
+it('OPE-03 las credenciales entran cifradas, nunca vuelven a salir y se comprueban con el proveedor', function () {
+    live();
+    $db = DB::connection('platform');
+    $before = $db->select('SELECT platform_code, client_id, client_secret_enc, api_version, redirect_uri, is_enabled, access_status, use_fake_connector FROM platform_integrations');
+    $body = ['client_id' => 'id-de-prueba', 'client_secret' => 'secreto-super-privado', 'networks' => [['platform' => 'linkedin', 'is_enabled' => true, 'access_status' => 'in_review']]];
+    try {
+        foreach (['soporte', 'finanzas', 'comercial', 'auditor'] as $role) {
+            staff($role)->putJson('/api/console/integrations/linkedin', $body)->assertForbidden();
+        }
+        staff('tecnico')->putJson('/api/console/integrations/linkedin', $body)->assertOk();
+        $list = staff('tecnico')->getJson('/api/console/integrations')->assertOk();
+        $li = collect($list->json('groups'))->firstWhere('group', 'linkedin');
+        expect($li['has_secret'])->toBeTrue()->and($li['configured'])->toBeTrue()->and($li['source'])->toBe('consola')->and($li['redirect_uri'])->toEndWith('/conexiones/callback/linkedin')
+            ->and($list->getContent())->not->toContain('secreto-super-privado')->not->toContain('client_secret_enc')->not->toContain('secreto-meta');
+        expect($db->selectOne("SELECT encode(client_secret_enc, 'escape') AS s FROM platform_integrations WHERE platform_code = 'linkedin'")->s)->not->toContain('secreto-super-privado');
+        expect(staff('auditor')->getJson('/api/console/audit')->getContent())->not->toContain('secreto-super-privado');
+        // Guardar sin escribir el secreto conserva el anterior.
+        staff('tecnico')->putJson('/api/console/integrations/linkedin', ['client_secret' => null] + $body)->assertOk();
+        Http::fake(['www.linkedin.com/*' => Http::response(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401)]);
+        $r = staff('tecnico')->postJson('/api/console/integrations/linkedin/verify')->assertOk();
+        expect($r->json('ok'))->toBeFalse()->and($r->getContent())->not->toContain('secreto-super-privado');
+        Http::assertSent(fn ($q) => str_contains($q->body(), 'secreto-super-privado') && ! str_contains($q->url(), 'secreto-super-privado'));
+        $li = collect(staff('tecnico')->getJson('/api/console/integrations')->json('groups'))->firstWhere('group', 'linkedin');
+        expect($li['last_verify_ok'])->toBeFalse()->and($li['last_verified_at'])->not->toBeNull();
+    } finally {
+        foreach ($before as $b) {
+            $db->update('UPDATE platform_integrations SET client_id = ?, client_secret_enc = NULL, is_enabled = ?, access_status = ?, last_verified_at = NULL, last_verify_ok = NULL, last_verify_detail = NULL WHERE platform_code = ?', [$b->client_id, $b->is_enabled ? 'true' : 'false', $b->access_status, $b->platform_code]);
+        }
+    }
+});
+
+it('IA-01 la clave de la IA se guarda cifrada, se comprueba con el proveedor y nunca se muestra', function () {
+    config(['plannio.ai.fake' => false]);
+    $db = DB::connection('platform');
+    $key = 'sk-ant-prueba-'.str_repeat('x', 30).'9Z7Q';
+    try {
+        staff('comercial')->putJson('/api/console/integrations/ai/anthropic', ['api_key' => $key, 'is_active' => true])->assertForbidden();
+        staff('tecnico')->putJson('/api/console/integrations/ai/anthropic', ['api_key' => $key, 'is_active' => true, 'timeout_seconds' => 90])->assertOk();
+        $r = staff('tecnico')->getJson('/api/console/integrations')->assertOk();
+        $ai = collect($r->json('ai'))->firstWhere('provider', 'anthropic');
+        expect($r->getContent())->not->toContain($key)->and($ai['has_key'])->toBeTrue()->and($ai['key_hint'])->toBe('9Z7Q')->and($ai['is_active'])->toBeTrue()->and($ai['timeout_seconds'])->toBe(90);
+        Http::fake(['api.anthropic.com/v1/models/*' => Http::sequence()->push(['id' => 'claude-opus-5-6'])->push(['error' => ['type' => 'authentication_error', 'message' => 'invalid x-api-key']], 401)]);
+        staff('tecnico')->postJson('/api/console/integrations/ai/anthropic/verify')->assertOk()->assertJsonPath('ok', true);
+        staff('tecnico')->postJson('/api/console/integrations/ai/anthropic/verify')->assertOk()->assertJsonPath('ok', false);
+    } finally {
+        $db->update('UPDATE ai_provider_settings SET api_key_enc = NULL, key_hint = NULL, is_active = false, timeout_seconds = NULL, model = NULL, last_verified_at = NULL, last_verify_ok = NULL, last_verify_detail = NULL');
+    }
 });
 
 it('PLA-04 el contenido del sitio se versiona y los testimonios exigen autorización', function () {

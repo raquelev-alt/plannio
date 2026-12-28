@@ -30,6 +30,7 @@ dataset('matriz', [
 
 it('aplica la matriz de permisos por rol', function (string $method, string $path, array $body, array $expected) {
     $a = agency('pro');
+    metrics($a);
     foreach (ROLES as $i => $role) {
         $swap = fn ($v) => is_string($v) ? str_replace('{b0}', $a['brands'][0], $v) : $v;
         $res = as_($a, $role)->json($method, $swap($path), array_map($swap, $body));

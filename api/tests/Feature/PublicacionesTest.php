@@ -2,7 +2,6 @@
 
 use App\Integrations\Fake\FakeConnector;
 use App\Jobs\DispatchCrmOutboxJob;
-use App\Publishing\Jobs\PublishVariantJob;
 use App\Publishing\RetryPolicy;
 use App\Support\TenantContext;
 use App\Support\TokenVault;
@@ -35,7 +34,7 @@ it('PUB-01 publicar en modo de prueba queda marcado como DEMO y nunca como publi
     $id = draft($a);
     $r = as_($a, 'designer')->postJson("/api/content/$id/publish-now")->assertOk();
     $r->assertJsonPath('demo', true)->assertJsonPath('item.status', 'published');
-    expect($r->json('message'))->toStartWith('DEMO:');
+    expect($r->json('message'))->toBe('Prueba automática: no se publicó en ninguna red.');
     $show = as_($a, 'designer')->getJson("/api/content/$id");
     $show->assertJsonPath('variants.0.status', 'published')->assertJsonPath('variants.0.is_demo', true)->assertJsonPath('variants.0.permalink', null);
     expect($show->json('attempts.0.outcome'))->toBe('success');
@@ -58,7 +57,6 @@ it('PUB-07 un error temporal entra a la cola con reintentos de 1, 3, 9, 27 y 81 
     withTokens($a);
     as_($a, 'client_viewer')->postJson("/api/queue/{$row['id']}/retry")->assertForbidden();
     as_($a, 'designer')->postJson("/api/queue/{$row['id']}/retry")->assertOk();
-    PublishVariantJob::dispatchSync($a['tenant'], $row['id']);
     as_($a, 'designer')->getJson("/api/content/$id")->assertJsonPath('status', 'published');
     // Cada intento quedó registrado (solo inserción) con su clave de idempotencia.
     $n = DB::connection('platform')->select('SELECT idempotency_key, outcome FROM publish_attempts WHERE content_variant_id = ? ORDER BY attempted_at', [$row['id']]);
@@ -119,8 +117,14 @@ it('CON-01 conectar en modo de prueba guarda los tokens cifrados y la API nunca 
     // Otra persona no puede completar una autorización ajena, y el «state» es de un solo uso.
     as_($a, 'owner')->postJson('/api/connections/complete', ['state' => $start->json('state')])->assertForbidden();
     $s2 = as_($a, 'admin')->postJson("/api/brands/{$a['brands'][0]}/connections/meta/start")->json('state');
-    as_($a, 'admin')->postJson('/api/connections/complete', ['state' => $s2])->assertCreated()->assertJsonPath('demo', true);
+    $done = as_($a, 'admin')->postJson('/api/connections/complete', ['state' => $s2])->assertOk()->assertJsonPath('demo', true);
+    [$pending, $found] = [$done->json('pending'), $done->json('accounts')];
     as_($a, 'admin')->postJson('/api/connections/complete', ['state' => $s2])->assertStatus(419);
+    // Nada se guarda hasta que la persona elige las cuentas, y solo puede elegirlas quien autorizó.
+    expect(row('SELECT 1 AS x FROM account_credentials WHERE tenant_id = ?', [$a['tenant']]))->toBeNull();
+    as_($a, 'owner')->postJson('/api/connections/select', ['pending' => $pending, 'accounts' => ['x']])->assertForbidden();
+    as_($a, 'admin')->postJson('/api/connections/select', ['pending' => $pending, 'accounts' => []])->assertStatus(422);
+    as_($a, 'admin')->postJson('/api/connections/select', ['pending' => $pending, 'accounts' => array_column($found, 'key')])->assertCreated()->assertJsonPath('connected', count($found));
     $list = as_($a, 'admin')->getJson("/api/brands/{$a['brands'][0]}/connections")->assertOk();
     expect(json_encode($list->json()))->not->toContain('fake-access')->not->toContain('token_enc');
     $raw = DB::connection('platform')->selectOne("SELECT encode(access_token_enc, 'escape') AS t FROM account_credentials WHERE tenant_id = ? LIMIT 1", [$a['tenant']])->t;
@@ -158,7 +162,7 @@ it('MED-01 la biblioteca acepta solo imágenes y video reales y limita por marca
     as_($a, 'designer')->post('/api/media', ['brand_id' => $a['brands'][0], 'file' => $php], ['Accept' => 'application/json'])->assertStatus(422);
     as_($a, 'client_viewer')->post('/api/media', ['brand_id' => $a['brands'][0], 'file' => $png], ['Accept' => 'application/json'])->assertForbidden();
     $gif = Illuminate\Http\UploadedFile::fake()->image('animado.gif', 10, 10);
-    as_($a, 'designer')->post('/api/media', ['brand_id' => $a['brands'][0], 'file' => $gif], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonPath('errors.file.0', 'Formato no admitido. Sube una imagen (JPG, PNG, WebP) o un video (MP4, MOV).');
+    as_($a, 'designer')->post('/api/media', ['brand_id' => $a['brands'][0], 'file' => $gif], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonPath('message', '«animado.gif» no es un formato admitido. Sube una foto (JPG, PNG o WebP) o un video (MP4, MOV o WebM).');
     as_($a, 'client_viewer')->get("/api/media/$id/file")->assertOk()->assertHeader('Content-Type', 'image/png');
     $b = agency();
     as_($b, 'owner')->get("/api/media/$id/file", ['Accept' => 'application/json'])->assertNotFound();
@@ -167,6 +171,9 @@ it('MED-01 la biblioteca acepta solo imágenes y video reales y limita por marca
 
 it('REP-03 el análisis con IA de prueba respeta la cuota de 4 por marca y mes', function () {
     $a = agency();
+    as_($a, 'analyst')->postJson("/api/brands/{$a['brands'][0]}/analyses")->assertStatus(422)->assertJsonPath('code', 'no_metrics');   // sin métricas no se inventa un análisis
+    metrics($a, 0);
+    metrics($a, 1);
     foreach (range(1, 4) as $i) {
         as_($a, 'analyst')->postJson("/api/brands/{$a['brands'][0]}/analyses")->assertCreated()->assertJsonPath('demo', true);
     }
