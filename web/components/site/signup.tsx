@@ -5,20 +5,19 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, api } from "@/lib/api";
 import { num, soles } from "@/lib/format";
 import { PLAN_COPY, type Plan } from "@/lib/site";
-import { DemoFlag } from "@/components/ui";
 import { Check } from "./chrome";
 
 /**
- * WEB-12 (compra en 3 pasos) y ACC-04 (registro en 3 pasos).
- * El paso de pago es una SIMULACIÓN marcada como DEMO: la empresa aún no eligió pasarela ni proveedor de comprobantes (OSE/PSE).
- * No se pide ni se guarda ningún dato de tarjeta y no se cobra: la agencia queda en periodo de prueba.
+ * WEB-12 (contratación en 3 pasos) y ACC-04 (registro en 3 pasos).
+ * Contratar crea la agencia de verdad en periodo de prueba y deja una solicitud para el equipo comercial, que coordina el pago
+ * y el comprobante. Aquí no se cobra ni se simula un cobro, y no se pide ningún dato de tarjeta.
  */
 export function Signup({ plans, mode }: { plans: Plan[]; mode: "buy" | "register" }) {
   const [step, setStep] = useState(1);
   const [plan, setPlan] = useState(plans.find((p) => p.is_featured)?.code ?? plans[0]?.code ?? "agencia");
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState<null | { code: string; percent_off: number; months: number }>(null);
-  const [f, setF] = useState({ agency: "", name: "", email: "", password: "", terms: false });
+  const [f, setF] = useState({ agency: "", name: "", email: "", phone: "", password: "", terms: false });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -27,7 +26,7 @@ export function Signup({ plans, mode }: { plans: Plan[]; mode: "buy" | "register
   const price = Number(sel?.price_monthly ?? 0);
   const off = applied ? Math.round(price * applied.percent_off) / 100 : 0;
   const sub = price - off;
-  const labels = mode === "buy" ? ["Plan", "Tus datos", "Pago"] : ["Plan", "Tu agencia", "Tu cuenta"];
+  const labels = mode === "buy" ? ["Plan", "Tus datos", "Confirmar"] : ["Plan", "Tu agencia", "Tu cuenta"];
 
   async function applyCoupon() {
     setError("");
@@ -54,7 +53,7 @@ export function Signup({ plans, mode }: { plans: Plan[]; mode: "buy" | "register
     if (!f.terms) return setError("Debes aceptar los términos y la política de privacidad.");
     setBusy(true);
     try {
-      await api("/auth/register", { body: { agency: f.agency.trim(), name: f.name.trim(), email: f.email.trim(), password: f.password, plan, accept_terms: true } });
+      await api("/auth/register", { body: { agency: f.agency.trim(), name: f.name.trim(), email: f.email.trim(), password: f.password, plan, accept_terms: true, ...(mode === "buy" ? { contract: true, phone: f.phone.trim() || null, coupon: applied?.code ?? null } : {}) } });
       setDone(true);
     } catch (err) {
       const a = err instanceof ApiError ? err : null;
@@ -67,7 +66,7 @@ export function Signup({ plans, mode }: { plans: Plan[]; mode: "buy" | "register
       <div className="buy-wrap"><section className="panel buy-main" role="status">
         <h2>¡Tu agencia está creada!</h2>
         <p>Te enviamos un correo a <b>{f.email}</b> para confirmar tu cuenta. Tu agencia empieza en periodo de prueba de 14 días con el plan {sel?.name}.</p>
-        {mode === "buy" && <p className="notice warn"><DemoFlag>DEMO</DemoFlag> No se realizó ningún cobro: el pago en línea aún no está habilitado.</p>}
+        {mode === "buy" && <p className="notice info">Recibimos tu solicitud de contratación del plan {sel?.name}. Nuestro equipo te escribirá para coordinar el pago y el comprobante. Hoy no se hizo ningún cobro.</p>}
         <Link className="btn primary" href="/ingresar">Ingresar</Link>
       </section></div>
     );
@@ -115,13 +114,14 @@ export function Signup({ plans, mode }: { plans: Plan[]; mode: "buy" | "register
               <h2>{mode === "buy" ? "Tus datos" : "Tu agencia"}</h2>
               <div className="field"><label htmlFor="by-agency">Nombre de tu agencia</label><input className="input" id="by-agency" value={f.agency} onChange={(e) => setF({ ...f, agency: e.target.value })} autoComplete="organization" /></div>
               {mode === "buy" && account}
+              {mode === "buy" && <div className="field"><label htmlFor="by-phone">Teléfono o WhatsApp (opcional)</label><input className="input" id="by-phone" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} autoComplete="tel" /></div>}
             </>
           )}
           {step === 3 && (
             <>
-              <h2>{mode === "buy" ? "Pago" : "Tu cuenta"}</h2>
+              <h2>{mode === "buy" ? "Confirma tu contratación" : "Tu cuenta"}</h2>
               {mode === "buy" ? (
-                <div className="notice warn" role="note"><div><DemoFlag>DEMO · pago simulado</DemoFlag><p style={{ margin: "8px 0 0" }}>El pago en línea y el comprobante electrónico aún no están habilitados (la empresa está definiendo la pasarela de pago y el proveedor de facturación). <b>No se te cobrará nada</b>: al continuar se crea tu agencia en periodo de prueba de 14 días.</p></div></div>
+                <div className="notice info" role="note"><div><b>Empiezas hoy, pagas después</b><p style={{ margin: "6px 0 0" }}>Tu agencia se crea ahora con 14 días de prueba. Con esta solicitud nuestro equipo te contacta para coordinar el pago y el comprobante antes de que termine la prueba. <b>Hoy no se cobra nada.</b></p></div></div>
               ) : account}
               {secret}
             </>
@@ -129,7 +129,7 @@ export function Signup({ plans, mode }: { plans: Plan[]; mode: "buy" | "register
           <p className="form-err" role="alert" hidden={!error}>{error}</p>
           <div className="auth-actions">
             {step === 1 ? <Link className="btn" href="/precios">Volver a los planes</Link> : <button className="btn" type="button" onClick={() => { setError(""); setStep(step - 1); }}>Atrás</button>}
-            <button className="btn primary grow" type="submit" disabled={busy}>{step < 3 ? "Continuar" : busy ? "Creando…" : mode === "buy" ? "Crear mi agencia (sin cobro)" : "Crear mi agencia"}</button>
+            <button className="btn primary grow" type="submit" disabled={busy}>{step < 3 ? "Continuar" : busy ? "Creando…" : mode === "buy" ? "Contratar y crear mi agencia" : "Crear mi agencia"}</button>
           </div>
         </form>
       </section>

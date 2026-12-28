@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site/chrome";
 import { DemoSection } from "@/components/site/demo-form";
-import { getPublic, getSite } from "@/lib/site";
+import { getPublic, getSite } from "@/lib/site-server";
 
 type Block = { block_type: string; data: Record<string, unknown> };
 type Page = { slug: string; title: string; seo: { title?: string; description?: string; indexable?: boolean }; blocks: Block[] };

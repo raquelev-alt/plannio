@@ -138,6 +138,7 @@ final class AuthController extends Controller
             'password' => ['required', 'string', Password::min(10)->letters()->numbers()],
             'plan' => ['required', 'in:inicial,agencia,pro'],
             'accept_terms' => ['accepted'],
+            'contract' => ['sometimes', 'boolean'], 'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+ ()-]*$/'], 'coupon' => ['nullable', 'string', 'max:40'],
         ], ['accept_terms.accepted' => 'Debes aceptar los términos y la política de privacidad.', 'email.email' => 'Escribe un correo válido']);
 
         $slug = Str::limit(Str::slug($data['agency']), 34, '') ?: 'agencia';
@@ -156,6 +157,13 @@ final class AuthController extends Controller
         $this->acceptLegal($row->tenant_id, $row->user_id, $request);
         SecurityLog::record('agency_registered', $row->user_id, null, ['tenant_id' => $row->tenant_id]);
         $this->sendVerification($mail, $row->user_id, $data['email']);
+        if ($data['contract'] ?? false) {
+            // Contratación: no se cobra en línea. Queda una solicitud real para que el equipo comercial coordine el pago y el comprobante.
+            $plan = DB::selectOne('SELECT name, price_monthly FROM plans WHERE code = ?', [$data['plan']]);
+            \App\Support\Leads::create(['kind' => 'contact', 'name' => $data['name'], 'company' => $data['agency'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null,
+                'message' => "Solicitud de contratación: plan {$plan->name} (S/ {$plan->price_monthly} al mes)".(empty($data['coupon']) ? '' : ". Cupón {$data['coupon']}").". Agencia $slug.",
+                'landing_page' => '/comprar'], $request);
+        }
 
         return response()->json(['ok' => true, 'verify_email' => true], 201);
     }

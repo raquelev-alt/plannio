@@ -99,36 +99,9 @@ final class SiteController extends Controller
             'utm_source' => ['nullable', 'string', 'max:80'], 'utm_medium' => ['nullable', 'string', 'max:80'], 'utm_campaign' => ['nullable', 'string', 'max:80'], 'landing_page' => ['nullable', 'string', 'max:200'],
             'website' => ['prohibited'],   // campo trampa para robots (el anti-robots definitivo es una decisión abierta)
         ], ['privacy.accepted' => 'Debes aceptar la política de privacidad.', 'email.email' => 'Escribe un correo válido', 'name.required' => 'Escribe tu nombre.']);
-        $lead = $this->createLead($d, $request);
+        $lead = \App\Support\Leads::create($d, $request);
 
         return response()->json(['code' => $lead->code], 201);
-    }
-
-    /** @param array<string,mixed> $d */
-    private function createLead(array $d, Request $request): object
-    {
-        $db = $this->platform();
-
-        return $db->transaction(function () use ($db, $d, $request) {
-            $db->statement("SELECT pg_advisory_xact_lock(hashtext('plannio.leads.code'))");
-            $n = (int) $db->selectOne("SELECT coalesce(max(substring(code from 3)::int), 0) + 1 AS n FROM leads WHERE code ~ '^L-[0-9]+$'")->n;
-            $lead = $db->selectOne('INSERT INTO leads (code, kind, name, company, email, phone, brands_range, message, utm_source, utm_medium, utm_campaign, landing_page, marketing_opt_in, consent_at, consent_ip)
-                VALUES (?,?,?,?,lower(?),?,?,?,?,?,?,?,?, now(), ?::inet) RETURNING id, code', ['L-'.str_pad((string) $n, 4, '0', STR_PAD_LEFT), $d['kind'], $d['name'], $d['company'] ?? null, $d['email'],
-                $d['phone'] ?? null, $d['brands_range'] ?? null, $d['message'] ?? null, $d['utm_source'] ?? null, $d['utm_medium'] ?? null, $d['utm_campaign'] ?? null, $d['landing_page'] ?? null,
-                ($d['marketing_opt_in'] ?? false) ? 'true' : 'false', $request->ip()]);
-            $db->insert("INSERT INTO consent_log (subject_email, purpose, granted, text_shown, source, ip) VALUES (lower(?), 'privacy', true, ?, ?, ?::inet)",
-                [$d['email'], 'Acepto la política de privacidad de Plannio.', 'formulario:'.$d['kind'], $request->ip()]);
-            if ($d['marketing_opt_in'] ?? false) {
-                $db->insert("INSERT INTO consent_log (subject_email, purpose, granted, text_shown, source, ip) VALUES (lower(?), 'newsletter', true, ?, ?, ?::inet)",
-                    [$d['email'], 'Quiero recibir novedades de Plannio por correo.', 'formulario:'.$d['kind'], $request->ip()]);
-            }
-            $db->statement("INSERT INTO site_events_daily (day, kind, source, count) VALUES (current_date, 'form_started', ?, 1)
-                ON CONFLICT (day, kind, path, source, campaign) DO UPDATE SET count = site_events_daily.count + 1", [$d['utm_source'] ?? 'direct']);
-            CrmOutbox::push('lead.creado', ['codigo' => $lead->code, 'tipo' => $d['kind'], 'nombre' => $d['name'], 'empresa' => $d['company'] ?? null, 'correo' => mb_strtolower($d['email']),
-                'telefono' => $d['phone'] ?? null, 'marcas' => $d['brands_range'] ?? null, 'utm' => array_filter(['source' => $d['utm_source'] ?? null, 'medium' => $d['utm_medium'] ?? null, 'campaign' => $d['utm_campaign'] ?? null])]);
-
-            return $lead;
-        });
     }
 
     /** MKT-02: horarios reales libres según asesores activos, bloqueos y citas existentes. */
@@ -177,7 +150,7 @@ final class SiteController extends Controller
         $slot = collect($this->slots())->first(fn ($s) => strtotime($s['start']) === $start);
         abort_if($slot === null, 422, 'Ese horario ya no está disponible. Elige otro.');
         $db = $this->platform();
-        $lead = $this->createLead(['kind' => 'demo'] + $d, $request);
+        $lead = \App\Support\Leads::create(['kind' => 'demo'] + $d, $request);
         $token = Str::random(48);
 
         return $db->transaction(function () use ($db, $slot, $lead, $token, $d) {

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { LEGAL_DOCS, getPublic } from "@/lib/site";
+import { LEGAL_DOCS } from "@/lib/site";
+import { getPublic } from "@/lib/site-server";
 
 // CMS-04 · Mapa del sitio automático: páginas fijas + páginas con bloques publicadas e indexables.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

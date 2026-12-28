@@ -23,31 +23,11 @@ export type Site = {
   payments_mode: string;
 };
 
-const API = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8000";
-
-export async function getSite(): Promise<Site | null> {
-  try {
-    const r = await fetch(`${API}/api/public/site`, { headers: { Accept: "application/json" }, next: { revalidate: 60 } });
-    return r.ok ? ((await r.json()) as Site) : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function getPublic<T>(path: string): Promise<T | null> {
-  try {
-    const r = await fetch(`${API}/api/public/${path}`, { headers: { Accept: "application/json" }, next: { revalidate: 60 } });
-    return r.ok ? ((await r.json()) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
 // Descripciones y ventajas de cada plan: textos del prototipo v16 (PLANS). Los precios y cupos vienen siempre de la base.
 export const PLAN_COPY: Record<string, { chip: string; para: string; ventajas: string[] }> = {
   inicial: { chip: "Boutique", para: "Para freelancers y agencias que empiezan con sus primeras marcas.", ventajas: ["Publicación en 6 redes", "Reportes mensuales en PDF", "Portal del cliente"] },
   agencia: { chip: "Crecimiento", para: "Para equipos creativos que gestionan varias cuentas.", ventajas: ["Todo lo de Inicial", "Logo y colores de tu agencia", "Bandeja de mensajes", "Alertas automáticas"] },
-  pro: { chip: "Gran escala", para: "Para agencias consolidadas con marca propia.", ventajas: ["Todo lo de Agencia", "Marca blanca con dominio propio", "Correo de reportes con tu dominio", "Operación de anuncios (etapa 2)"] },
+  pro: { chip: "Gran escala", para: "Para agencias consolidadas con marca propia.", ventajas: ["Todo lo de Agencia", "Marca blanca con dominio propio", "Correo de reportes con tu dominio", "Operación de anuncios"] },
 };
 
 export const LEGAL_DOCS: [string, string][] = [

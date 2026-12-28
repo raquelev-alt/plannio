@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site/chrome";
 import { date } from "@/lib/format";
-import { LEGAL_DOCS, getPublic, getSite } from "@/lib/site";
+import { LEGAL_DOCS } from "@/lib/site";
+import { getPublic, getSite } from "@/lib/site-server";
 
 type Doc = { doc_key: string; version: string; title: string; effective_from: string; sections: { titulo: string; texto: string }[]; versions: { version: string; effective_from: string }[] };
 

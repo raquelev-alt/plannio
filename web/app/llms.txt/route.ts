@@ -1,4 +1,4 @@
-import { getSite } from "@/lib/site";
+import { getSite } from "@/lib/site-server";
 
 // CMS-05 · llms.txt: resumen del sitio para asistentes de IA, generado solo con datos publicados (planes y preguntas frecuentes).
 export async function GET() {

@@ -4,7 +4,7 @@ import { DemoSection } from "@/components/site/demo-form";
 import { CtaBand, Hero, Month, Networks, Start } from "@/components/site/landing";
 import { Modules } from "@/components/site/gen/modules";
 import { Faq, Plans, Products, Testimonials, Videos } from "@/components/site/sections";
-import { getSite } from "@/lib/site";
+import { getSite } from "@/lib/site-server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite();

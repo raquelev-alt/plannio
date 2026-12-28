@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SitePage } from "@/components/site/chrome";
 import { ComplaintForm } from "@/components/site/complaint-form";
-import { getSite } from "@/lib/site";
+import { getSite } from "@/lib/site-server";
 
 export const metadata: Metadata = { title: "Libro de Reclamaciones", alternates: { canonical: "/libro-de-reclamaciones" } };
 

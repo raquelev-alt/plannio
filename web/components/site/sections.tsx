@@ -26,7 +26,7 @@ export function Plans({ plans, heading = true }: { plans: Plan[]; heading?: bool
                 <li><Check />{p.ai_analyses_per_brand} análisis con IA por marca al mes</li>
                 {copy?.ventajas.map((v) => <li key={v}><Check />{v}</li>)}
               </ul>
-              <Link className={"btn block " + (p.is_featured ? "primary" : "soft")} href={"/comprar?plan=" + p.code}>Comprar {p.name}</Link>
+              <Link className={"btn block " + (p.is_featured ? "primary" : "soft")} href={"/comprar?plan=" + p.code}>Contratar {p.name}</Link>
             </article>
           );
         })}
@@ -48,7 +48,7 @@ export function Compare({ plans }: { plans: Plan[] }) {
     ["Análisis con IA por marca al mes", (p) => <b className="num">{p.ai_analyses_per_brand}</b>],
     ["Portal del cliente y aprobaciones", () => yes],
     ["Marca blanca con dominio propio", (p) => (p.includes_white_label ? yes : no)],
-    ["Operación de anuncios (etapa 2)", (p) => (p.includes_ads_operation ? yes : no)],
+    ["Operación de anuncios", (p) => (p.includes_ads_operation ? yes : no)],
   ];
   return (
     <div className="cmp">
@@ -59,7 +59,6 @@ export function Compare({ plans }: { plans: Plan[] }) {
           <tbody>{rows.map(([label, cell]) => <tr key={label}><td>{label}</td>{plans.map((p) => <td className="c" key={p.code}>{cell(p)}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <p className="fhint">Los límites de competidores, hashtags, preguntas a la IA y almacenamiento por plan aún no están definidos por la empresa; se publicarán aquí cuando se aprueben.</p>
     </div>
   );
 }

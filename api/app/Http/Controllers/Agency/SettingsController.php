@@ -72,8 +72,25 @@ final class SettingsController extends Controller
             'plans' => DB::select('SELECT code, name, price_monthly, included_brands, extra_brand_price, max_users, includes_white_label FROM plans WHERE is_active ORDER BY price_monthly'),
             'invoices' => DB::select('SELECT id, doc_type, series, number, total, currency, status, issued_at FROM invoices ORDER BY issued_at DESC LIMIT 24'),
             'payments' => ['mode' => config('plannio.payments.mode'), 'blocked' => true,
-                'note' => 'El cobro recurrente y los comprobantes electrónicos están pendientes: la empresa aún no define la pasarela de pago ni el proveedor OSE/PSE.'],
+                'note' => 'El pago se coordina con el equipo comercial de Plannio. Elige un plan y envía la solicitud: te contactan para el pago y el comprobante. Tu plan cambia cuando se confirma.'],
         ]);
+    }
+
+    /** Solicitud de cambio de plan o de marcas adicionales. No cobra ni cambia el plan: avisa al equipo comercial. */
+    public function requestPlan(Request $request): JsonResponse
+    {
+        $this->need('agency.settings.manage');
+        $d = $request->validate(['plan' => ['required', 'string', 'exists:plans,code'], 'extra_brands' => ['nullable', 'integer', 'between:0,100'], 'message' => ['nullable', 'string', 'max:500']]);
+        $plan = DB::selectOne('SELECT name, price_monthly, extra_brand_price FROM plans WHERE code = ? AND is_active', [$d['plan']]);
+        abort_if($plan === null, 422, 'Ese plan no está disponible.');
+        $tenant = app('tenant');
+        $extra = (int) ($d['extra_brands'] ?? 0);
+        $lead = \App\Support\Leads::create(['kind' => 'contact', 'name' => $request->user()->name, 'company' => $tenant->name, 'email' => $request->user()->email,
+            'message' => "Solicitud de plan: {$plan->name} (S/ {$plan->price_monthly} al mes)".($extra > 0 ? " y $extra marcas adicionales (S/ {$plan->extra_brand_price} cada una)" : '').'. '.($d['message'] ?? ''),
+            'landing_page' => '/app/facturacion'], $request);
+        Audit::log('billing.plan_requested', 'plan', null, null, ['plan' => $d['plan'], 'extra_brands' => $extra, 'code' => $lead->code]);
+
+        return response()->json(['code' => $lead->code], 201);
     }
 
     public function onboarding(Request $request): JsonResponse
