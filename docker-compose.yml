@@ -15,6 +15,7 @@ x-api-env: &api-env
   DB_PLATFORM_USERNAME: plannio_console
   DB_PLATFORM_PASSWORD: ${PLANNIO_DB_CONSOLE_PASSWORD}
   REDIS_HOST: redis
+  LOG_CHANNEL: ${LOG_CHANNEL:-stderr}      # los errores se ven con: docker compose logs api horizon
   CACHE_STORE: redis
   QUEUE_CONNECTION: redis
   SESSION_DRIVER: database
@@ -46,13 +47,13 @@ x-api-env: &api-env
   PLANNIO_MEDIA_MAX_MB: ${PLANNIO_MEDIA_MAX_MB:-200}
   PLANNIO_MEDIA_PUBLIC_URL: ${PLANNIO_MEDIA_PUBLIC_URL:-}
   PLANNIO_SMARTLINKS_URL: ${PLANNIO_SMARTLINKS_URL:-}
-  # Inteligencia artificial (también se puede cargar en Consola → Integraciones).
+  # Inteligencia artificial (también se puede cargar en Consola, en Integraciones).
   AI_PROVIDER: ${AI_PROVIDER:-}
   AI_MODEL: ${AI_MODEL:-}
   AI_TIMEOUT: ${AI_TIMEOUT:-120}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-  # Aplicaciones registradas en cada red (también en Consola → Integraciones).
+  # Aplicaciones registradas en cada red (también en Consola, en Integraciones).
   META_CLIENT_ID: ${META_CLIENT_ID:-}
   META_CLIENT_SECRET: ${META_CLIENT_SECRET:-}
   META_API_VERSION: ${META_API_VERSION:-}
@@ -67,7 +68,7 @@ x-api-env: &api-env
   LINKEDIN_API_VERSION: ${LINKEDIN_API_VERSION:-}
   PLANNIO_DEMO_ACCOUNTS_ENABLED: ${PLANNIO_DEMO_ACCOUNTS_ENABLED:-false}
   PLANNIO_DEMO_PASSWORD: ${PLANNIO_DEMO_PASSWORD:-}
-  PLANNIO_PAYMENTS_MODE: ${PLANNIO_PAYMENTS_MODE:-demo}
+  PLANNIO_PAYMENTS_MODE: ${PLANNIO_PAYMENTS_MODE:-off}
 
 services:
   postgres:
@@ -111,7 +112,7 @@ services:
     environment: *api-env
     volumes: ["./database:/var/www/database:ro"]
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy }, minio: { condition: service_started }, db-setup: { condition: service_completed_successfully } }
-    healthcheck: { test: ["CMD-SHELL", "SCRIPT_NAME=/index.php SCRIPT_FILENAME=/var/www/api/public/index.php REQUEST_URI=/api/health REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q ok"], interval: 10s, timeout: 5s, retries: 12 }
+    healthcheck: { test: ["CMD-SHELL", "SCRIPT_NAME=/index.php SCRIPT_FILENAME=/var/www/api/public/index.php REQUEST_URI=/api/health REQUEST_METHOD=GET REMOTE_ADDR=127.0.0.1 cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q ok"], interval: 10s, timeout: 5s, retries: 12 }
   horizon:                        # Colas (publicación, confirmación, IA, métricas, CRM) con Laravel Horizon
     build: ./api
     image: plannio-api

@@ -49,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['message' => 'No pudimos completar la operación. Inténtalo de nuevo.'], 500);
         });
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($e instanceof HttpExceptionInterface || $e instanceof Illuminate\Validation\ValidationException) {
+            if ($e instanceof HttpExceptionInterface || $e instanceof Illuminate\Validation\ValidationException || $e instanceof Illuminate\Http\Exceptions\HttpResponseException) {
                 return null;
             }
             if (! config('app.debug')) {

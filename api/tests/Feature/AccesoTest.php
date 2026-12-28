@@ -56,6 +56,18 @@ it('FUN-04 tras 5 intentos fallidos responde «Demasiados intentos, espera 15 mi
     $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'x'])->assertStatus(429)->assertJsonPath('message', 'Demasiados intentos, espera 15 minutos');
 });
 
+it('FUN-04 ingresar bien varias veces no bloquea la cuenta, y el aviso de intentos llega igual sin modo de depuración', function () {
+    config(['app.debug' => false]);
+    $email = agency()['users']['owner']->email;
+    foreach (range(1, 7) as $i) {
+        $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'Clave-de-prueba-1'])->assertOk();
+    }
+    foreach (range(1, 5) as $i) {
+        $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'mala'])->assertStatus(422);
+    }
+    $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'mala'])->assertStatus(429)->assertJsonPath('message', 'Demasiados intentos, espera 15 minutos');
+});
+
 it('FUN-01 la API responde en /api/health', function () {
     $this->getJson('/api/health')->assertOk()->assertJsonPath('status', 'ok');
 });

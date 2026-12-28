@@ -24,7 +24,7 @@ return [
         'password' => env('PLANNIO_DEMO_PASSWORD'),
         'allowed_envs' => ['local', 'testing', 'staging'],
     ],
-    'payments' => ['mode' => env('PLANNIO_PAYMENTS_MODE', 'demo')],  // pasarela pendiente de decisión
+    'payments' => ['mode' => env('PLANNIO_PAYMENTS_MODE', 'off')],  // pasarela pendiente de decisión
     'pdf' => ['gotenberg_url' => env('GOTENBERG_URL')],
     'sql_path' => env('PLANNIO_SQL_PATH', base_path('../database')),
     'default_timezone' => env('PLANNIO_DEFAULT_TIMEZONE', 'America/Lima'),

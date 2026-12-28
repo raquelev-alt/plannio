@@ -48,8 +48,9 @@ final class AppServiceProvider extends ServiceProvider
         $max = (int) config('plannio.login_max_attempts', 5);
         RateLimiter::for('login', fn (Request $r) => [
             Limit::perMinutes(15, $max)->by('login:'.hash('sha256', mb_strtolower((string) $r->input('email'))).'|'.$r->ip())
+                ->after(fn ($response) => $response->getStatusCode() >= 400)      // solo cuentan los intentos fallidos
                 ->response(fn () => response()->json(['message' => 'Demasiados intentos, espera 15 minutos'], 429)),
-            Limit::perMinutes(15, $max * 10)->by('login-ip:'.$r->ip()),
+            Limit::perMinutes(15, $max * 10)->by('login-ip:'.$r->ip())->after(fn ($response) => $response->getStatusCode() >= 400),
         ]);
         RateLimiter::for('public-forms', fn (Request $r) => Limit::perMinute(10)->by('form:'.$r->ip()));
         RateLimiter::for('public-connect', fn (Request $r) => Limit::perMinute(30)->by('conectar:'.$r->ip()));
