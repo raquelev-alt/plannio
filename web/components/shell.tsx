@@ -8,7 +8,7 @@ import { dateTime, initials } from "@/lib/format";
 import { useSession } from "./session";
 import { DemoFlag, Icon, Modal, useApi } from "./ui";
 
-export type NavItem = { label: string; href: string; icon: string; show?: boolean; count?: number; pending?: boolean };
+export type NavItem = { label: string; href: string; icon: string; show?: boolean; count?: number };
 export type NavGroup = { label: string; items: NavItem[] };
 
 function Logo({ sub }: { sub: string }) {
@@ -96,7 +96,7 @@ export function Shell({ kind, sub, groups, children, topAction }: { kind: "agenc
                 <div className="nav-label">{g.label}</div>
                 {items.map((i) => (
                   <Link key={i.href} href={i.href} aria-current={isCurrent(i.href) ? "page" : undefined}>
-                    <Icon name={i.icon} /><span>{i.label}</span>{i.count ? <em className="cnt">{i.count}</em> : i.pending ? <em className="soon">Pronto</em> : null}
+                    <Icon name={i.icon} /><span>{i.label}</span>{i.count ? <em className="cnt">{i.count}</em> : null}
                   </Link>
                 ))}
               </div>
