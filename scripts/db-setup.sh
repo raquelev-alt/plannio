@@ -7,7 +7,7 @@ set -euo pipefail
 DB="${1:-plannio}"; shift || true
 FRESH=0; DEMO=0; TESTS=0
 for a in "$@"; do case "$a" in --fresh) FRESH=1;; --demo-sql) DEMO=1;; --tests) TESTS=1;; esac; done
-DIR="$(cd "$(dirname "$0")/../database" && pwd)"
+DIR="${PLANNIO_SQL_DIR:-$(cd "$(dirname "$0")/../database" && pwd)}"
 PSQL=(psql -q -v ON_ERROR_STOP=1)
 API_PASS="${PLANNIO_DB_API_PASSWORD:-plannio_api_local}"
 CONSOLE_PASS="${PLANNIO_DB_CONSOLE_PASSWORD:-plannio_console_local}"
@@ -19,6 +19,8 @@ if ! "${PSQL[@]}" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='$DB
   "${PSQL[@]}" -d "$DB" -f "$DIR/schema_ampliacion.sql"
 fi
 "${PSQL[@]}" -d "$DB" -f "$DIR/schema_acceso.sql"
+# Solo aditivo e idempotente: actualiza también una base que ya tiene datos.
+"${PSQL[@]}" -d "$DB" -f "$DIR/schema_integraciones.sql"
 "${PSQL[@]}" -d "$DB" <<SQL
 DO \$\$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'plannio_api') THEN
