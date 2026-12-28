@@ -200,15 +200,15 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['publishing', 'default'],   // primero lo que tiene hora de salida
+            'queue' => ['publishing', 'ai', 'default', 'sync'],   // primero lo que tiene hora de salida; la sincronización, al final
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
-            'memory' => 128,
+            'memory' => 512,
             'tries' => 1,
-            'timeout' => 180,   // mayor que PublishVariantJob (120) y menor que retry_after de la cola (240)
+            'timeout' => 660,   // mayor que PublishVariantJob (600, sube videos) y menor que retry_after de la cola (720)
             'nice' => 0,
         ],
     ],
