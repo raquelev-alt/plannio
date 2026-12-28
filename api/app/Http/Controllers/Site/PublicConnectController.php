@@ -45,7 +45,7 @@ final class PublicConnectController extends Controller
     public function complete(Request $request, string $token): JsonResponse
     {
         $r = $this->find($token);
-        $d = $request->validate(['state' => ['required', 'string', 'size:40'], 'code' => ['required', 'string', 'max:4000']]);
+        $d = $request->validate(['state' => ['required', 'string', 'size:40'], 'code' => ['required', 'string', 'max:4000']], ['state.*' => 'Este intento de conexión no es válido o ya venció. Vuelve a empezar desde Plannio.', 'code.*' => 'La red no entregó la autorización. Vuelve a intentarlo.']);
         $ctx = $this->flow->claim($d['state'], 'link:'.$r->id);
 
         try {

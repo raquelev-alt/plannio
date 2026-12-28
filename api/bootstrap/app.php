@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        // La visita a una página de enlaces la cuenta cualquier visitante sin sesión: no hay nada que proteger con CSRF.
+        $middleware->validateCsrfTokens(except: ['api/public/l/*/view']);
         $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);
         $middleware->alias(['tenant' => SetTenant::class, 'staff' => RequireStaff::class]);

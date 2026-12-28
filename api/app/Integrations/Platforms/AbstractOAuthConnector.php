@@ -83,7 +83,7 @@ abstract class AbstractOAuthConnector implements PlatformConnector
         $value = $this->settings[$key] ?? null;
         if ($value === null || $value === '') {
             $names = ['client_id' => 'el ID de la aplicación', 'client_secret' => 'el secreto de la aplicación', 'redirect_uri' => 'la dirección de retorno', 'api_version' => 'la versión de la API'];
-            throw new NotConfiguredException('Falta '.($names[$key] ?? $key).' de '.$this->label().'. Quien administra debe cargarlo en Consola → Integraciones.');
+            throw new NotConfiguredException('Falta '.($names[$key] ?? $key).' de '.$this->label().'. Quien administra debe cargarlo en la Consola, en Integraciones.');
         }
         return (string) $value;
     }

@@ -49,7 +49,7 @@ final class AiSettings
         if (config('plannio.ai.fake')) {
             return new FakeAiProvider;
         }
-        $a = $this->active() ?? throw new NotConfiguredException('La IA todavía no tiene una clave. Quien administra la plataforma debe cargar una de Claude o de OpenAI en Consola → Integraciones, o definir ANTHROPIC_API_KEY u OPENAI_API_KEY en el servidor.');
+        $a = $this->active() ?? throw new NotConfiguredException('La IA todavía no tiene una clave. Quien administra la plataforma debe cargar una de Claude o de OpenAI en la Consola, en Integraciones, o definir ANTHROPIC_API_KEY u OPENAI_API_KEY en el servidor.');
 
         return self::build($a);
     }

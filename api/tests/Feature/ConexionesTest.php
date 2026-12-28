@@ -71,7 +71,7 @@ it('CON-01 sin las credenciales de la aplicación dice qué falta y no simula la
     config(['plannio.platforms.meta.client_id' => null, 'plannio.platforms.meta.client_secret' => null]);
     $a = agency();
     as_($a, 'admin')->postJson("/api/brands/{$a['brands'][0]}/connections/meta/start")->assertStatus(422)->assertJsonPath('code', 'not_configured')
-        ->assertJsonPath('message', 'Falta el ID de la aplicación de Facebook. Quien administra debe cargarlo en Consola → Integraciones.');
+        ->assertJsonPath('message', 'Falta el ID de la aplicación de Facebook. Quien administra debe cargarlo en la Consola, en Integraciones.');
     $n = collect(as_($a, 'admin')->getJson("/api/brands/{$a['brands'][0]}/connections")->json('networks'));
     expect($n->firstWhere('platform', 'facebook')['configured'])->toBeFalse();
     $id = draft($a);

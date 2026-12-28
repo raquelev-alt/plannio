@@ -97,7 +97,11 @@ final class GrowthController extends Controller
         }
 
         return response()->json(['data' => array_slice($rows, 0, 100), 'groups' => $groups, 'posts' => count($posts), 'measured' => count($all), 'average_interactions' => $base, 'min_uses' => self::MIN_USES, 'days' => $days,
-            'collections' => DB::select('SELECT id, name, array_to_json(tags) AS tags, updated_at FROM hashtag_sets WHERE brand_id = ? ORDER BY name', [$q['brand_id']]),
+            'collections' => array_map(function (object $c): object {
+                $c->tags = BrandController::arr($c->tags);
+
+                return $c;
+            }, DB::select('SELECT id, name, tags, updated_at FROM hashtag_sets WHERE brand_id = ? ORDER BY name', [$q['brand_id']])),
             'demo_data' => DataOrigin::hasSamples('sa.brand_id = ?', [$q['brand_id']]), 'can_edit' => $this->access()->canBrand('content.create', $q['brand_id'], 'work')]);
     }
 

@@ -62,6 +62,7 @@ it('CRE-05 hashtags: frecuencia, combinaciones y resultados solo con datos sufic
     as_($a, 'client_viewer')->getJson('/api/hashtags?brand_id='.$a['brands'][0])->assertForbidden();
     as_($a, 'designer')->postJson("/api/brands/{$a['brands'][0]}/hashtag-sets", ['name' => 'Base', 'tags' => ['#café', '#lima']])->assertSuccessful();
     $c = as_($a, 'analyst')->getJson('/api/hashtags?brand_id='.$a['brands'][0])->json('collections.0');
+    expect($c['tags'])->toBe(['#café', '#lima']);
     as_($a, 'designer')->putJson("/api/hashtag-sets/{$c['id']}", ['name' => 'Base 2', 'tags' => ['#café']])->assertOk();
     as_($a, 'designer')->deleteJson("/api/hashtag-sets/{$c['id']}")->assertOk();
 });

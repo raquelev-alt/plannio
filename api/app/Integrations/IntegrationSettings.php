@@ -7,7 +7,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Credenciales y parámetros de cada red. Primero lo cargado en Consola → Integraciones; si no hay, lo del .env.
+ * Credenciales y parámetros de cada red. Primero lo cargado en la Consola, en Integraciones; si no hay, lo del .env.
  * Las redes de un mismo proveedor (p. ej. Facebook, Instagram y Meta Ads) comparten una sola aplicación.
  */
 final class IntegrationSettings

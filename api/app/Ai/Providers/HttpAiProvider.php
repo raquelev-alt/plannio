@@ -139,10 +139,10 @@ abstract class HttpAiProvider implements AiProvider
         $after = is_numeric($r->header('Retry-After')) ? (int) $r->header('Retry-After') : null;
 
         throw match (true) {
-            $r->status() === 401 => new AiException('auth', "{$this->label()} no aceptó la clave. Revísala en Consola → Integraciones."),
+            $r->status() === 401 => new AiException('auth', "{$this->label()} no aceptó la clave. Revísala en la Consola, en Integraciones."),
             $r->status() === 402 || in_array($code, ['insufficient_quota', 'billing_error', 'billing_not_active'], true) || str_contains($detail, 'credit balance') => new AiException('quota', "La cuenta de {$this->label()} no tiene saldo o llegó a su límite de gasto. Revísala en el panel del proveedor."),
             $r->status() === 403 => new AiException('auth', "La clave de {$this->label()} no tiene permiso para este modelo. $detail"),
-            $r->status() === 404 => new AiException('bad_request', "{$this->label()} no encontró el modelo «{$this->model}». Elige otro en Consola → Integraciones."),
+            $r->status() === 404 => new AiException('bad_request', "{$this->label()} no encontró el modelo «{$this->model}». Elige otro en la Consola, en Integraciones."),
             $r->status() === 429 => new AiException('rate_limit', "{$this->label()} recibió demasiadas solicitudes. Vuelve a intentarlo en unos minutos.", true, $after),
             $r->serverError() => new AiException('unavailable', "{$this->label()} no está disponible en este momento ({$r->status()}).", true, $after),
             default => new AiException('bad_request', "{$this->label()} rechazó la solicitud. $detail"),

@@ -33,7 +33,7 @@ final class Readiness
         }
         $s = $this->settings[$a->platform_code] ??= $this->integrations->for($a->platform_code);
         if (! $this->registry->isLive($a->platform_code, $s)) {
-            return ['code' => 'not_configured', 'message' => "Falta registrar la aplicación de {$a->platform}. Quien administra la plataforma debe cargar su ID y su secreto en Consola → Integraciones."];
+            return ['code' => 'not_configured', 'message' => "Falta registrar la aplicación de {$a->platform}. Quien administra la plataforma debe cargar su ID y su secreto en la Consola, en Integraciones."];
         }
         $scopes = TokenVault::scopes($a->scopes);
         if ($a->scopes === null || $scopes === ['fake']) {

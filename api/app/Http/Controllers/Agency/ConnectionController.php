@@ -91,7 +91,7 @@ final class ConnectionController extends Controller
     /** Pasos 2 y 3: valida «state», cambia el código por accesos y devuelve las cuentas para elegir. */
     public function complete(Request $request): JsonResponse
     {
-        $d = $request->validate(['state' => ['required', 'string', 'size:40'], 'code' => ['nullable', 'string', 'max:4000']]);
+        $d = $request->validate(['state' => ['required', 'string', 'size:40'], 'code' => ['nullable', 'string', 'max:4000']], ['state.*' => 'Este intento de conexión no es válido o ya venció. Vuelve a empezar desde Plannio.', 'code.*' => 'La red no entregó la autorización. Vuelve a intentarlo.']);
         $ctx = $this->flow->claim($d['state'], $this->owner($request));
         $this->needBrand('connections.manage', $ctx['brand_id'], 'manage');
         abort_if(! $this->registry->forcesFake() && empty($d['code']), 422, 'La red no devolvió el código de autorización.');

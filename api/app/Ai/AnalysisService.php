@@ -20,7 +20,10 @@ final class AnalysisService
         $own = DB::selectOne('SELECT monthly_limit FROM ai_brand_limits WHERE brand_id = ?', [$brandId])?->monthly_limit;
         $plan = DB::selectOne('SELECT ai_analyses_per_brand AS n FROM current_subscription()')?->n;
 
-        return ['used' => (int) DB::selectOne('SELECT ai_analyses_used(?, current_date) AS n', [$brandId])->n, 'limit' => (int) ($own ?? $plan ?? config('plannio.ai.analyses_per_brand_per_month')),
+        // Los que hizo el proveedor de prueba no se muestran, así que tampoco gastan el límite.
+        $fake = config('plannio.ai.fake') ? 0 : (int) DB::selectOne("SELECT count(*) AS n FROM ai_analyses WHERE brand_id = ? AND counts_to_quota AND status <> 'failed' AND model_name LIKE '%modelo-de-prueba%' AND created_at >= date_trunc('month', current_date)", [$brandId])->n;
+
+        return ['used' => max(0, (int) DB::selectOne('SELECT ai_analyses_used(?, current_date) AS n', [$brandId])->n - $fake), 'limit' => (int) ($own ?? $plan ?? config('plannio.ai.analyses_per_brand_per_month')),
             'source' => $own !== null ? 'marca' : 'plan', 'renews_on' => now()->startOfMonth()->addMonthNoOverflow()->toDateString()];
     }
 
