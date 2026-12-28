@@ -23,11 +23,11 @@ function Frame({ children }: { children: React.ReactNode }) {
     ] },
     { label: "Pauta y crecimiento", items: [
       { label: "Análisis con IA", href: "/app/ia", icon: "spark", show: can("reports.view") },
-      { label: "Meta Ads", href: "/app/pendiente/meta-ads", icon: "megaphone", pending: true, show: can("ads.view") },
-      { label: "Google Ads", href: "/app/pendiente/google-ads", icon: "target", pending: true, show: can("ads.view") },
-      { label: "Competidores", href: "/app/pendiente/competidores", icon: "trophy", pending: true },
-      { label: "Hashtags", href: "/app/pendiente/hashtags", icon: "hash", pending: true },
-      { label: "SmartLinks", href: "/app/pendiente/smartlinks", icon: "link", pending: true },
+      { label: "Meta Ads", href: "/app/meta-ads", icon: "megaphone", show: can("ads.view") },
+      { label: "Google Ads", href: "/app/google-ads", icon: "target", show: can("ads.view") },
+      { label: "Competidores", href: "/app/competidores", icon: "trophy", show: can("metrics.view") },
+      { label: "Hashtags", href: "/app/hashtags", icon: "hash", show: can("metrics.view") },
+      { label: "SmartLinks", href: "/app/smartlinks", icon: "link" },
     ] },
     { label: "Configuración", items: [
       { label: "Conexiones", href: "/app/conexiones", icon: "plug" },
