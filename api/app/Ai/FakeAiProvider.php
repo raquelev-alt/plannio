@@ -4,10 +4,7 @@ namespace App\Ai;
 
 use App\Ai\Contracts\AiProvider;
 
-/**
- * IA de prueba: devuelve un análisis armado con las mismas métricas que recibe y
- * un uso de tokens realista, para que el consumo y el costo se vean con datos.
- */
+/** IA de las pruebas automáticas (APP_ENV=testing). La aplicación nunca la usa: sin clave real, avisa que falta configurarla. */
 final class FakeAiProvider implements AiProvider
 {
     public function __construct(private readonly string $provider = 'anthropic', private readonly string $model = 'claude-modelo-de-prueba') {}
@@ -22,22 +19,23 @@ final class FakeAiProvider implements AiProvider
         return $this->model;
     }
 
-    public function analyze(array $metricsSummary, string $brandName, string $periodLabel): AiResult
+    public function analyze(array $snapshot, string $brandName, string $periodLabel): AiResult
     {
-        $reach = $metricsSummary['reach_change_pct'] ?? 0;
-        $best = $metricsSummary['top_post'] ?? 'la publicación con más alcance';
-        $input = 1800 + 12 * count($metricsSummary, COUNT_RECURSIVE);
+        $keys = array_column($snapshot['indicadores'] ?? [], 'clave');
+
         return new AiResult(
-            summary: sprintf('%s: el alcance %s %.1f %% en %s.', $brandName, $reach >= 0 ? 'subió' : 'bajó', abs($reach), $periodLabel),
-            worked: ["$best superó el promedio de alcance.", 'Los videos cortos rinden mejor que las fotos.'],
-            notWorked: ['Las publicaciones con texto largo tuvieron menos interacciones.'],
-            recommendations: [
-                ['kind' => 'promote_post', 'title' => "Promocionar «{$best}»", 'detail' => 'Tiene más alcance que el promedio del mes.', 'stage_required' => 2],
-                ['kind' => 'best_time', 'title' => 'Publicar entre 19:00 y 21:00', 'detail' => 'Es la franja con más actividad de la audiencia.', 'stage_required' => 1],
-            ],
-            inputTokens: $input,
-            outputTokens: 650,
+            summary: "Respuesta de prueba para $brandName, $periodLabel.",
+            worked: [['title' => 'Punto de prueba', 'detail' => 'Solo existe en las pruebas automáticas.']],
+            notWorked: [],
+            recommendations: [['kind' => 'content_idea', 'title' => 'Acción de prueba', 'detail' => 'Solo existe en las pruebas automáticas.', 'priority' => 'alta']],
+            relevantMetrics: array_map(fn ($k) => ['key' => $k, 'reading' => 'Lectura de prueba.'], array_slice($keys, 0, 3)),
+            inputTokens: 1800, outputTokens: 650, model: $this->model,
         );
+    }
+
+    public function verify(): array
+    {
+        return ['ok' => true, 'detail' => 'Proveedor de pruebas automáticas.'];
     }
 
     /** Mismas reglas de adaptación del prototipo v16; no llama a ningún servicio. */

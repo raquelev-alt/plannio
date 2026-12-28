@@ -6,13 +6,17 @@ final readonly class AiResult
 {
     public function __construct(
         public string $summary,
-        /** @var string[] */
+        /** @var list<array{title:string,detail:string}> */
         public array $worked,
-        /** @var string[] */
+        /** @var list<array{title:string,detail:string}> */
         public array $notWorked,
-        /** @var array<int,array{kind:string,title:string,detail:string,stage_required:int}> */
+        /** @var list<array{kind:string,title:string,detail:string,priority:string}> */
         public array $recommendations,
+        /** @var list<array{key:string,reading:string}> indicadores elegidos por la IA; el valor lo pone Plannio, no el modelo */
+        public array $relevantMetrics,
         public int $inputTokens,
         public int $outputTokens,
+        public string $model,
+        public ?string $requestId = null,
     ) {}
 }

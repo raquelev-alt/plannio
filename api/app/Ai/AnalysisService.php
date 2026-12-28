@@ -2,88 +2,65 @@
 
 namespace App\Ai;
 
-use App\Ai\Contracts\AiProvider;
+use App\Ai\Jobs\AnalyzeBrandJob;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Genera un análisis con IA para una marca respetando la cuota y guardando tokens y costo.
- * Con PLANNIO_AI_FAKE=true usa FakeAiProvider (sin gastar dinero) y precios de prueba.
+ * Análisis de una marca con IA. Pedirlo solo reserva el cupo y guarda la foto de las métricas; la llamada al modelo,
+ * que puede tardar minutos, la hace AnalyzeBrandJob en la cola «ai».
  */
 final class AnalysisService
 {
-    public function __construct(private readonly AiProvider $ai, private readonly AiQuota $quota) {}
+    public function __construct(private readonly AiSettings $settings) {}
 
-    /** @return string id del análisis creado */
-    public function run(string $tenantId, string $brandId, ?string $membershipId, \DateTimeImmutable $from, \DateTimeImmutable $to, string $trigger = 'manual'): string
+    /** Límite mensual: el propio de la marca, si no el del plan, si no el general. @return array{used:int,limit:int,source:string,renews_on:string} */
+    public static function quota(string $brandId): array
     {
-        $countsToQuota = $trigger === 'manual';
-        $used = (int) DB::selectOne('SELECT ai_analyses_used(?, ?) AS n', [$brandId, $to->format('Y-m-d')])->n;
-        if (!$this->quota->canRun($used, $countsToQuota)) {
-            throw new QuotaExceededException('Esta marca ya usó sus análisis del mes. Se renuevan el ' . $this->quota->renewsOn(new \DateTimeImmutable())->format('d/m') . '.');
-        }
+        $own = DB::selectOne('SELECT monthly_limit FROM ai_brand_limits WHERE brand_id = ?', [$brandId])?->monthly_limit;
+        $plan = DB::selectOne('SELECT ai_analyses_per_brand AS n FROM current_subscription()')?->n;
 
-        $id = DB::selectOne(<<<SQL
-            INSERT INTO ai_analyses (tenant_id, brand_id, requested_by, trigger_source, model_provider, model_name, period_start, period_end, status, counts_to_quota)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'running', ?) RETURNING id
-        SQL, [$tenantId, $brandId, $membershipId, $trigger, $this->ai->provider(), $this->ai->model(), $from->format('Y-m-d'), $to->format('Y-m-d'), $countsToQuota])->id;
-
-        try {
-            $brand = DB::selectOne('SELECT name FROM brands WHERE id = ?', [$brandId]);
-            $result = $this->ai->analyze($this->summary($brandId, $from, $to), $brand->name, $from->format('d/m') . ' al ' . $to->format('d/m'));
-            $calc = new AiCostCalculator($this->prices());
-            $cost = $calc->cost($this->ai->provider(), $this->ai->model(), $result->inputTokens, $result->outputTokens);
-
-            DB::update(<<<SQL
-                UPDATE ai_analyses SET status = 'succeeded', summary = ?, worked = ?, not_worked = ?,
-                  input_tokens = ?, output_tokens = ?, cost_usd = ?, completed_at = now() WHERE id = ?
-            SQL, [$result->summary, json_encode($result->worked), json_encode($result->notWorked), $result->inputTokens, $result->outputTokens, $cost, $id]);
-            foreach ($result->recommendations as $r) {
-                DB::insert('INSERT INTO ai_recommendations (tenant_id, ai_analysis_id, kind, title, detail, stage_required) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$tenantId, $id, $r['kind'], $r['title'], $r['detail'], $r['stage_required']]);
-            }
-            DB::statement(<<<SQL
-                INSERT INTO tenant_usage_counters (tenant_id, metric, period_month, value) VALUES (?, 'ai_analyses', date_trunc('month', now())::date, 1)
-                ON CONFLICT (tenant_id, metric, period_month) DO UPDATE SET value = tenant_usage_counters.value + 1, updated_at = now()
-            SQL, [$tenantId]);
-        } catch (\Throwable $e) {
-            DB::update("UPDATE ai_analyses SET status = 'failed', error = ?, completed_at = now() WHERE id = ?", [mb_substr($e->getMessage(), 0, 500), $id]);
-            throw $e;
-        }
-        return $id;
+        return ['used' => (int) DB::selectOne('SELECT ai_analyses_used(?, current_date) AS n', [$brandId])->n, 'limit' => (int) ($own ?? $plan ?? config('plannio.ai.analyses_per_brand_per_month')),
+            'source' => $own !== null ? 'marca' : 'plan', 'renews_on' => now()->startOfMonth()->addMonthNoOverflow()->toDateString()];
     }
 
-    private function summary(string $brandId, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    /** @return string id del análisis, en cola */
+    public function request(string $brandId, ?string $membershipId, \DateTimeImmutable $from, \DateTimeImmutable $to, bool $samples = false, string $trigger = 'manual'): string
     {
-        // Resumen compacto: totales por métrica común, variación contra el periodo anterior y mejor publicación.
-        // Se envía resumido (no filas diarias) para gastar menos tokens.
-        $days = $from->diff($to)->days + 1;
-        $prevFrom = $from->modify("-$days days");
-        $rows = DB::select(<<<SQL
-            SELECT md.common_code,
-                   sum(amd.value) FILTER (WHERE amd.metric_on BETWEEN ? AND ?) AS cur,
-                   sum(amd.value) FILTER (WHERE amd.metric_on BETWEEN ? AND ?) AS prev
-            FROM account_metrics_daily amd
-            JOIN metric_definitions md ON md.code = amd.metric_code
-            JOIN social_accounts sa ON sa.tenant_id = amd.tenant_id AND sa.id = amd.social_account_id
-            WHERE sa.brand_id = ? AND md.common_code <> 'followers'
-            GROUP BY md.common_code
-        SQL, [$from->format('Y-m-d'), $to->format('Y-m-d'), $prevFrom->format('Y-m-d'), $from->modify('-1 day')->format('Y-m-d'), $brandId]);
-        $out = [];
-        foreach ($rows as $r) {
-            $out[$r->common_code] = ['current' => (float) $r->cur, 'previous' => (float) $r->prev];
+        $tenant = TenantContext::requireId();
+        $ai = $this->settings->make();   // sin clave no se gasta cupo
+        // Dos personas a la vez no pasan del límite: se atienden de a una por marca.
+        DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["ai:$brandId"]);
+        $counts = $trigger === 'manual';
+        $q = self::quota($brandId);
+        if ($counts && $q['used'] >= $q['limit']) {
+            throw new QuotaExceededException("Esta marca ya usó sus {$q['limit']} análisis del mes. Se renuevan el ".date('d/m', strtotime($q['renews_on'])).'.');
         }
-        if (isset($out['reach']) && $out['reach']['previous'] > 0) {
-            $out['reach_change_pct'] = round(100 * ($out['reach']['current'] / $out['reach']['previous'] - 1), 1);
-        }
-        return $out;
+        $snapshot = MetricsSnapshot::build($brandId, $from, $to, $samples) ?? throw new NoMetricsException('Todavía no hay métricas de redes conectadas en este periodo. Conecta una cuenta o espera a la primera sincronización.');
+
+        return DB::selectOne("INSERT INTO ai_analyses (tenant_id, brand_id, requested_by, trigger_source, model_provider, model_name, period_start, period_end, status, counts_to_quota, metrics, data_origin)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?::jsonb, ?) RETURNING id", [$tenant, $brandId, $membershipId, $trigger, $ai->provider(), $ai->model(), $from->format('Y-m-d'), $to->format('Y-m-d'),
+            $counts ? 'true' : 'false', json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $snapshot['origen']])->id;
     }
 
-    private function prices(): array
+    public static function dispatch(string $tenantId, string $analysisId): void
     {
-        $p = [];
-        foreach (DB::select('SELECT DISTINCT ON (model_provider, model_name) * FROM ai_model_prices ORDER BY model_provider, model_name, valid_from DESC') as $r) {
-            $p["{$r->model_provider}/{$r->model_name}"] = ['input' => (float) $r->input_usd_per_mtok, 'output' => (float) $r->output_usd_per_mtok];
-        }
-        return $p;
+        AnalyzeBrandJob::dispatch($tenantId, $analysisId)->onQueue('ai');
+    }
+
+    /** Un análisis que no terminó (p. ej. el servidor se reinició) se cierra como fallido y devuelve su cupo. */
+    public static function closeStale(string $brandId): void
+    {
+        DB::update("UPDATE ai_analyses SET status = 'failed', error_code = 'interrupted', error = 'El análisis no terminó. Comprueba que la cola de trabajos (Horizon) esté encendida y vuelve a pedirlo.', completed_at = now()
+            WHERE brand_id = ? AND status IN ('queued','running') AND created_at < now() - interval '30 minutes'", [$brandId]);
+    }
+
+    public static function cost(string $provider, string $model, int $in, int $out): ?float
+    {
+        // El proveedor puede devolver el nombre con una versión añadida: se busca también por prefijo.
+        $p = DB::selectOne("SELECT input_usd_per_mtok AS i, output_usd_per_mtok AS o FROM ai_model_prices WHERE model_provider = ? AND (model_name = ? OR ? LIKE model_name || '-%') AND valid_from <= current_date
+            ORDER BY length(model_name) DESC, valid_from DESC LIMIT 1", [$provider, $model, $model]);
+
+        return $p === null ? null : (new AiCostCalculator(["$provider/$model" => ['input' => (float) $p->i, 'output' => (float) $p->o]]))->cost($provider, $model, $in, $out);
     }
 }
