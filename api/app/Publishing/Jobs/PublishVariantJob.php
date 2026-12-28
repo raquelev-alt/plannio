@@ -3,10 +3,20 @@
 namespace App\Publishing\Jobs;
 
 use App\Integrations\ConnectorRegistry;
+use App\Integrations\Contracts\PlatformConnector;
+use App\Integrations\Data\OAuthTokens;
 use App\Integrations\Data\PublishRequest;
 use App\Integrations\Data\PublishResult;
+use App\Integrations\Exceptions\NotConfiguredException;
+use App\Integrations\Exceptions\PermissionException;
 use App\Integrations\Exceptions\RateLimitedException;
+use App\Integrations\Exceptions\TokenExpiredException;
+use App\Integrations\Exceptions\UnconfirmedPublishException;
+use App\Integrations\IntegrationSettings;
+use App\Integrations\Platforms\MetaConnector;
+use App\Media\MediaFile;
 use App\Publishing\PlatformRateLimiter;
+use App\Publishing\Readiness;
 use App\Publishing\RetryDecision;
 use App\Publishing\RetryPolicy;
 use App\Support\TenantContext;
@@ -32,7 +42,7 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
     use Dispatchable, InteractsWithQueue, Queueable;
 
     public int $tries = 1;          // los reintentos los decide RetryPolicy
-    public int $timeout = 120;
+    public int $timeout = 600;      // un video grande tarda en subir
 
     public function __construct(public readonly string $tenantId, public readonly string $variantId) {}
 
@@ -46,17 +56,16 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
      * 3) guardar el resultado. Si el proceso muere entre 2 y 3, la variante queda en «publishing» y nadie la
      * vuelve a publicar: DispatchDuePublicationsJob la marca para revisión en vez de arriesgar un duplicado.
      */
-    public function handle(ConnectorRegistry $registry, RetryPolicy $policy, PlatformRateLimiter $limiter, TokenVault $vault): void
+    public function handle(ConnectorRegistry $registry, RetryPolicy $policy, PlatformRateLimiter $limiter, TokenVault $vault, IntegrationSettings $integrations, Readiness $readiness): void
     {
         $v = TenantContext::run($this->tenantId, fn () => $this->claim($limiter));
         if ($v === null) {
             return;
         }
         $started = microtime(true);
-        $result = null;
-        $error = null;
+        $result = $error = $connector = $tokens = null;
         try {
-            [$connector, $tokens, $publish] = TenantContext::run($this->tenantId, fn () => $this->prepare($v, $registry, $vault));
+            [$connector, $tokens, $publish] = TenantContext::run($this->tenantId, fn () => $this->prepare($v, $registry, $vault, $integrations, $readiness));
             $result = $connector->publish($tokens, $publish);
         } catch (\Throwable $e) {
             $error = $e;
@@ -64,10 +73,13 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
 
         try {
             TenantContext::run($this->tenantId, fn () => $error === null
-                ? $this->recordSuccess($v, $result, $started)
+                ? ($result->confirmed ? self::recordPublished($v, $result->externalPostId, $result->permalink, $result->isPrivate, $started) : $this->recordSubmitted($v, $result))
                 : $this->recordFailure($v, $error, $policy->decide($error, $v->attempt_no), $started));
+            if ($connector !== null && $tokens !== null && $result?->confirmed && $v->first_comment && $v->platform_code !== 'tiktok') {
+                $this->firstComment($connector, $tokens, $v, $result->externalPostId);
+            }
         } catch (\Throwable $e) {
-            Log::critical('No se pudo guardar el resultado de una publicación', ['variant' => $v->id, 'published' => $error === null, 'external_post_id' => $result?->externalPostId]);
+            Log::critical('No se pudo guardar el resultado de una publicación', ['variant' => $v->id, 'sent' => $error === null, 'external_post_id' => $result?->externalPostId, 'platform_ref' => $result?->ref]);
             throw $e;
         }
     }
@@ -80,7 +92,7 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
             return null;
         }
         $v = DB::selectOne(<<<SQL
-            SELECT cv.*, ci.base_text, ci.first_comment, sa.external_account_id
+            SELECT cv.*, ci.title, ci.base_text, ci.first_comment, sa.external_account_id, sa.meta AS account_meta
             FROM content_variants cv
             JOIN content_items ci ON ci.tenant_id = cv.tenant_id AND ci.id = cv.content_item_id
             JOIN brands b ON b.tenant_id = ci.tenant_id AND b.id = ci.brand_id
@@ -102,44 +114,82 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
             return null;
         }
         $v->attempt_no = $v->attempts + 1;
-        DB::update("UPDATE content_variants SET status = 'publishing', attempts = ?, next_retry_at = NULL WHERE id = ?", [$v->attempt_no, $v->id]);
+        DB::update("UPDATE content_variants SET status = 'publishing', attempts = ?, next_retry_at = NULL, submitted_at = NULL, confirmed_at = NULL, platform_ref = NULL,
+            platform_status = NULL, confirm_checks = 0, next_check_at = NULL WHERE id = ?", [$v->attempt_no, $v->id]);
+        self::event($v, 'requested');
         return $v;
     }
 
     /** @return array{0:\App\Integrations\Contracts\PlatformConnector,1:\App\Integrations\Data\OAuthTokens,2:PublishRequest} */
-    private function prepare(object $v, ConnectorRegistry $registry, TokenVault $vault): array
+    private function prepare(object $v, ConnectorRegistry $registry, TokenVault $vault, IntegrationSettings $integrations, Readiness $readiness): array
     {
-        $settings = (array) DB::selectOne('SELECT * FROM integration_settings WHERE platform_code = ?', [$v->platform_code]);
-        $settings += $vault->integrationSecrets($v->platform_code);
-        return [$registry->for($v->platform_code, $settings), $vault->tokensFor($v->social_account_id), new PublishRequest(
+        $blocker = $readiness->blocker($v->social_account_id);
+        if ($blocker !== null) {
+            throw match ($blocker['code']) {
+                'not_configured' => new NotConfiguredException($blocker['message']),
+                'reconnect' => new TokenExpiredException($blocker['message']),
+                default => new PermissionException($blocker['message'], $v->platform_code),
+            };
+        }
+        $connector = $registry->for($v->platform_code, $integrations->for($v->platform_code));
+
+        return [$connector, $vault->freshTokens($v->social_account_id, $v->tenant_id, $connector), new PublishRequest(
             idempotencyKey: $this->key($v),
             externalAccountId: $v->external_account_id,
             format: $v->format,
             text: $v->text_override ?? $v->base_text,
-            mediaUrls: $this->mediaUrls($v->content_item_id),
             firstComment: $v->first_comment,
             ctaType: $v->cta_type,
             ctaUrl: $v->cta_url,
             platformOptions: $this->platformOptions($v),
+            media: $this->media($v->content_item_id),
+            accountMeta: json_decode($v->account_meta ?? '{}', true) ?: [],
+            title: $v->title,
         )];
     }
 
-    private function recordSuccess(object $v, PublishResult $result, float $started): void
+    /** La red aceptó el envío y sigue procesando: todavía NO está publicada. ConfirmPublicationJob pregunta hasta tener respuesta. */
+    private function recordSubmitted(object $v, PublishResult $r): void
     {
-        $this->recordAttempt($v, $v->attempt_no, $this->key($v), 'success', $result->externalPostId, null, null, $started);
+        DB::update('UPDATE content_variants SET submitted_at = now(), platform_ref = ?, platform_status = ?, next_check_at = now() + make_interval(secs => ?), last_error = NULL WHERE id = ?',
+            [$r->ref, $r->detail, (int) config('plannio.publishing.confirm_after_seconds'), $v->id]);
+        self::event($v, 'submitted', $r->ref, $r->detail);
+        DB::update("UPDATE content_items SET status = 'publishing' WHERE id = ? AND status = 'scheduled'", [$v->content_item_id]);
+    }
+
+    /** Única puerta a «Publicada»: la red devolvió el identificador de la publicación. */
+    public static function recordPublished(object $v, string $externalId, ?string $permalink, bool $private, float $started): void
+    {
+        self::recordAttempt($v, 'success', $externalId, null, null, $started);
         $postId = DB::selectOne(<<<SQL
-            INSERT INTO external_posts (tenant_id, social_account_id, external_post_id, content_variant_id, permalink, published_at, format)
-            VALUES (?, ?, ?, ?, ?, now(), ?)
+            INSERT INTO external_posts (tenant_id, social_account_id, external_post_id, content_variant_id, permalink, published_at, format, caption_excerpt)
+            VALUES (?, ?, ?, ?, ?, now(), ?, ?)
             ON CONFLICT (tenant_id, social_account_id, external_post_id) DO UPDATE SET content_variant_id = EXCLUDED.content_variant_id
             RETURNING id
-        SQL, [$v->tenant_id, $v->social_account_id, $result->externalPostId, $v->id, $result->permalink, $v->format])->id;
-        DB::update("UPDATE content_variants SET status = 'published', published_at = now(), next_retry_at = NULL, last_error = NULL, external_post_ref = ? WHERE id = ?", [$postId, $v->id]);
+        SQL, [$v->tenant_id, $v->social_account_id, $externalId, $v->id, $permalink, $v->format, mb_substr((string) ($v->text_override ?? $v->base_text), 0, 280)])->id;
+        DB::update("UPDATE content_variants SET status = 'published', published_at = now(), confirmed_at = now(), submitted_at = COALESCE(submitted_at, now()), next_check_at = NULL,
+            next_retry_at = NULL, last_error = NULL, is_private = ?, external_post_ref = ? WHERE id = ?", [$private ? 'true' : 'false', $postId, $v->id]);
+        self::event($v, 'confirmed', $externalId, $permalink);
         DB::select('SELECT refresh_content_item_status(?)', [$v->content_item_id]);
+    }
+
+    /** El primer comentario es un extra: si la red no lo acepta, la publicación sigue siendo válida y queda anotado. */
+    private function firstComment(PlatformConnector $connector, OAuthTokens $tokens, object $v, string $postId): void
+    {
+        if (! $connector instanceof MetaConnector) {
+            return;
+        }
+        try {
+            $connector->comment($tokens, $postId, $v->first_comment);
+        } catch (\Throwable $e) {
+            TenantContext::run($this->tenantId, fn () => DB::update('UPDATE content_variants SET platform_status = ? WHERE id = ?', [mb_substr('No se agregó el primer comentario. '.$e->getMessage(), 0, 500), $v->id]));
+        }
     }
 
     private function recordFailure(object $v, \Throwable $e, RetryDecision $decision, float $started): void
     {
-        $this->recordAttempt($v, $v->attempt_no, $this->key($v), $decision->retry ? 'retryable_error' : 'fatal_error', null, class_basename($e), $e->getMessage(), $started,
+        self::event($v, $e instanceof UnconfirmedPublishException ? 'unconfirmed' : 'error', null, $e->getMessage());
+        self::recordAttempt($v, $decision->retry ? 'retryable_error' : 'fatal_error', null, class_basename($e), $e->getMessage(), $started,
             property_exists($e, 'httpStatus') ? $e->httpStatus : null);
         DB::update('UPDATE content_variants SET status = ?, next_retry_at = ?, last_error = ? WHERE id = ?', [
             $decision->variantStatus,
@@ -163,21 +213,30 @@ final class PublishVariantJob implements ShouldQueue, ShouldBeUnique
         return $v->id . ':' . $v->attempt_no;
     }
 
-    private function recordAttempt(object $v, int $no, string $key, string $outcome, ?string $postId, ?string $code, ?string $msg, float $started, ?int $http = null): void
+    public static function recordAttempt(object $v, string $outcome, ?string $postId, ?string $code, ?string $msg, float $started, ?int $http = null): void
     {
+        $no = $v->attempt_no ?? $v->attempts;
         DB::insert(<<<SQL
             INSERT INTO publish_attempts (tenant_id, content_variant_id, attempt_no, provider_code, idempotency_key, outcome,
               external_post_id, error_code, error_message, http_status, duration_ms)
             VALUES (?, ?, ?, 'direct', ?, ?, ?, ?, ?, ?, ?)
-        SQL, [$v->tenant_id, $v->id, $no, $key, $outcome, $postId, $code, $msg ? mb_substr($msg, 0, 1000) : null, $http, (int) ((microtime(true) - $started) * 1000)]);
+        SQL, [$v->tenant_id, $v->id, $no, $v->id.':'.$no, $outcome, $postId, $code, $msg ? mb_substr($msg, 0, 1000) : null, $http, (int) ((microtime(true) - $started) * 1000)]);
     }
 
-    private function mediaUrls(string $contentItemId): array
+    public static function event(object $v, string $event, ?string $ref = null, ?string $detail = null): void
     {
-        return array_map(fn ($r) => \App\Support\FileUrls::signed($r->file_id), DB::select(<<<SQL
-            SELECT ma.file_id FROM content_item_media cim
+        DB::insert('INSERT INTO publish_events (tenant_id, content_variant_id, attempt_no, event, platform_ref, detail) VALUES (?, ?, ?, ?, ?, ?)',
+            [$v->tenant_id, $v->id, $v->attempt_no ?? $v->attempts, $event, $ref === null ? null : mb_substr($ref, 0, 500), $detail === null ? null : mb_substr($detail, 0, 1000)]);
+    }
+
+    /** @return list<MediaFile> */
+    private function media(string $contentItemId): array
+    {
+        return array_map(fn ($r) => new MediaFile($this->tenantId, $r->id, $r->disk, $r->path, $r->mime_type, (int) $r->size_bytes, $r->name, $r->width, $r->height, $r->duration_seconds === null ? null : (float) $r->duration_seconds), DB::select(<<<SQL
+            SELECT f.id, f.disk, f.path, f.mime_type, f.size_bytes, ma.name, ma.width, ma.height, ma.duration_seconds FROM content_item_media cim
             JOIN media_assets ma ON ma.tenant_id = cim.tenant_id AND ma.id = cim.media_asset_id
-            WHERE cim.content_item_id = ? ORDER BY cim.position
+            JOIN files f ON f.tenant_id = ma.tenant_id AND f.id = ma.file_id
+            WHERE cim.content_item_id = ? AND ma.deleted_at IS NULL ORDER BY cim.position
         SQL, [$contentItemId]));
     }
 

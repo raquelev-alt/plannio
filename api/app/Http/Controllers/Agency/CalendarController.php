@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Agency;
 
+use App\Ai\AiException;
 use App\Ai\Contracts\AiProvider;
 use App\Http\Controllers\Controller;
 use App\Integrations\Exceptions\NotConfiguredException;
 use App\Publishing\CsvImport;
 use App\Support\Audit;
+use App\Support\DataOrigin;
 use App\Support\MediaStore;
 use App\Support\RemoteFile;
 use Illuminate\Http\JsonResponse;
@@ -93,7 +95,7 @@ final class CalendarController extends Controller
         $rows = DB::select('SELECT aa.weekday, aa.hour, avg(aa.score)::float AS score FROM audience_activity aa JOIN social_accounts sa ON sa.id = aa.social_account_id
             WHERE sa.brand_id = ? AND sa.deleted_at IS NULL GROUP BY aa.weekday, aa.hour ORDER BY score DESC, aa.weekday, aa.hour LIMIT 3', [$brand]);
 
-        return response()->json(['data' => $rows, 'demo' => (bool) config('plannio.force_fake_connectors')]);
+        return response()->json(['data' => $rows, 'demo' => DataOrigin::hasSamples('sa.brand_id = ?', [$brand])]);
     }
 
     /** «Adaptar con IA a cada red». Devuelve los textos para revisarlos; no guarda la publicación. */
@@ -109,8 +111,10 @@ final class CalendarController extends Controller
         try {
             $ai = app(AiProvider::class);
             $r = $ai->adapt($d['text'], $limits, DB::selectOne('SELECT name FROM brands WHERE id = ?', [$d['brand_id']])->name, $tags);
-        } catch (NotConfiguredException) {
-            abort(422, 'La IA todavía no está configurada en Plannio.');
+        } catch (NotConfiguredException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => 'ai_not_configured'], 422);
+        } catch (AiException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => 'ai_'.$e->reason], 422);
         }
         DB::insert("INSERT INTO ai_text_generations (tenant_id, membership_id, purpose, model_provider, model_name, input_tokens, output_tokens) VALUES (?,?,'adapt_per_network',?,?,?,?)",
             [$this->access()->tenantId, $this->access()->membershipId, $ai->provider(), $ai->model(), $r['inputTokens'], $r['outputTokens']]);

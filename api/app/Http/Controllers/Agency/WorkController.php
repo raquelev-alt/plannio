@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Agency;
 
 use App\Http\Controllers\Controller;
+use App\Media\FileResponse;
 use App\Support\Audit;
 use App\Support\MediaStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /** EQP-01/02, MED-01..03, NOT-01, NOT-03 · Tareas, biblioteca, avisos y búsqueda. */
 final class WorkController extends Controller
@@ -99,7 +100,7 @@ final class WorkController extends Controller
         $this->need('brands.view');
         $q = $request->validate(['brand_id' => ['nullable', 'uuid'], 'kind' => ['nullable', 'in:image,video'], 'q' => ['nullable', 'string', 'max:80']]);
         [$where, $args] = $this->access()->brandFilter('ma.brand_id');
-        $sql = "SELECT ma.id, ma.brand_id, b.name AS brand_name, ma.name, ma.kind, ma.source, ma.width, ma.height, ma.created_at, f.size_bytes, f.mime_type,
+        $sql = "SELECT ma.id, ma.brand_id, b.name AS brand_name, ma.name, ma.kind, ma.source, ma.width, ma.height, ma.duration_seconds::float AS duration, ma.created_at, f.size_bytes, f.mime_type,
               (SELECT count(*) FROM content_item_media cim JOIN content_items ci ON ci.id = cim.content_item_id AND ci.deleted_at IS NULL WHERE cim.media_asset_id = ma.id)::int AS used_in
             FROM media_assets ma JOIN brands b ON b.id = ma.brand_id JOIN files f ON f.id = ma.file_id WHERE ma.deleted_at IS NULL AND $where";
         foreach (['brand_id' => 'ma.brand_id = ?', 'kind' => 'ma.kind = ?'] as $k => $c) {
@@ -118,25 +119,33 @@ final class WorkController extends Controller
 
     public function uploadMedia(Request $request): JsonResponse
     {
+        $max = (int) config('plannio.media.max_mb');
+        $up = $request->file('file');
+        if ($up instanceof UploadedFile && ! $up->isValid()) {
+            abort(422, in_array($up->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? "El archivo supera los $max MB." : 'El archivo no llegó completo. Revisa tu conexión y vuelve a subirlo.');
+        }
         $d = $request->validate([
-            'brand_id' => ['required', 'uuid'],
-            // Tipos permitidos por contenido real del archivo (no por la extensión que envía el navegador).
-            'file' => ['required', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/quicktime'],
-        ], ['file.mimetypes' => 'Formato no admitido. Sube una imagen (JPG, PNG, WebP) o un video (MP4, MOV).', 'file.max' => 'El archivo supera los 50 MB.']);
+            'brand_id' => ['required', 'uuid'], 'file' => ['required', 'file', 'max:'.($max * 1024)],
+            'width' => ['nullable', 'integer', 'between:1,20000'], 'height' => ['nullable', 'integer', 'between:1,20000'], 'duration' => ['nullable', 'numeric', 'between:0,86400'],
+        ], ['file.required' => 'Elige un archivo.', 'file.max' => "El archivo supera los $max MB."]);
         $this->needBrand('media.import', $d['brand_id'], 'work');
-        $row = MediaStore::save($request->file('file'), $d['brand_id'], $this->access()->membershipId);
+        abort_unless($up instanceof UploadedFile, 422, 'Elige un archivo.');
+        // Se valida por el contenido real y también por la extensión: ambos deben corresponder a un formato admitido.
+        $ext = strtolower($up->getClientOriginalExtension());
+        abort_unless(isset(MediaStore::TYPES[MediaStore::mime($up)]) && ($ext === '' || in_array($ext, MediaStore::EXTENSIONS, true)), 422,
+            "«{$up->getClientOriginalName()}» no es un formato admitido. Sube una foto (JPG, PNG o WebP) o un video (MP4, MOV o WebM).");
 
-        return response()->json($row, 201);
+        return response()->json(MediaStore::save($up, $d['brand_id'], $this->access()->membershipId,
+            ['width' => isset($d['width']) ? (int) $d['width'] : null, 'height' => isset($d['height']) ? (int) $d['height'] : null, 'duration' => isset($d['duration']) ? (float) $d['duration'] : null]), 201);
     }
 
-    public function mediaFile(string $asset): \Symfony\Component\HttpFoundation\Response
+    public function mediaFile(Request $request, string $asset): \Symfony\Component\HttpFoundation\Response
     {
         $m = DB::selectOne('SELECT ma.brand_id, f.disk, f.path, f.mime_type FROM media_assets ma JOIN files f ON f.id = ma.file_id WHERE ma.id = ? AND ma.deleted_at IS NULL', [self::uuidOr404($asset)]);
         abort_if($m === null, 404, 'No encontramos este archivo.');
         $this->needBrand('brands.view', $m->brand_id);
-        abort_unless(Storage::disk($m->disk)->exists($m->path), 404, 'No encontramos este archivo.');
 
-        return response(Storage::disk($m->disk)->get($m->path), 200, ['Content-Type' => $m->mime_type, 'Content-Security-Policy' => "default-src 'none'", 'X-Content-Type-Options' => 'nosniff']);
+        return FileResponse::make($request, $m->disk, $m->path, $m->mime_type, 'private, max-age=3600');
     }
 
     public function destroyMedia(string $asset): JsonResponse

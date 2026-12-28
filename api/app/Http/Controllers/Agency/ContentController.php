@@ -7,8 +7,11 @@ use App\Integrations\ConnectorRegistry;
 use App\Messaging\MailProvider;
 use App\Publishing\ContentCopier;
 use App\Publishing\Jobs\PublishVariantJob;
+use App\Publishing\MediaRules;
+use App\Publishing\Readiness;
 use App\Publishing\Recurrence;
 use App\Support\Audit;
+use App\Support\DataOrigin;
 use App\Support\Notify;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -71,7 +74,7 @@ final class ContentController extends Controller
         return response()->json(['data' => $rows]);
     }
 
-    public function show(string $content): JsonResponse
+    public function show(string $content, Readiness $readiness): JsonResponse
     {
         $item = $this->item($content);
         Gate::authorize('content.view', [$item]);
@@ -86,11 +89,13 @@ final class ContentController extends Controller
         $item->recurrence = DB::selectOne('SELECT frequency, every_n, until_on FROM content_recurrences WHERE content_item_id = ? AND is_active', [$item->id]);
         $item->variants = DB::select('SELECT cv.id, cv.social_account_id, cv.platform_code, cv.format, pf.name AS format_name, cv.text_override, cv.cta_type, cv.cta_url, cv.scheduled_at, cv.status, cv.attempts,
               cv.max_attempts, cv.next_retry_at, cv.published_at, cv.last_error, sa.display_name AS account_name, sa.handle, ep.permalink, ep.external_post_id,
+              cv.submitted_at, cv.confirmed_at, cv.platform_status, cv.is_private, cv.next_check_at,
               (SELECT to_json(o) FROM (SELECT privacy_level, allow_comment, allow_duet, allow_stitch, commercial_your_brand, commercial_branded_content, true AS consent
                  FROM content_variant_tiktok_options WHERE content_variant_id = cv.id) o) AS tiktok
             FROM content_variants cv JOIN social_accounts sa ON sa.id = cv.social_account_id JOIN platform_formats pf ON pf.platform_code = cv.platform_code AND pf.format = cv.format
               LEFT JOIN external_posts ep ON ep.id = cv.external_post_ref
             WHERE cv.content_item_id = ? ORDER BY cv.platform_code', [$item->id]);
+        $photos = self::hasPhotos($item->id);
         foreach ($item->variants as $v) {
             // Una publicación hecha con el conector de prueba nunca se presenta como real.
             $v->is_demo = $v->external_post_id !== null && str_starts_with($v->external_post_id, 'fake-');
@@ -98,9 +103,16 @@ final class ContentController extends Controller
                 $v->permalink = null;
             }
             $v->tiktok = $v->tiktok === null ? null : json_decode($v->tiktok);
-            unset($v->external_post_id);
+            $v->stage = self::stage($v);
+            // Lo que impediría publicar hoy. Se avisa antes de la hora programada, no cuando ya falló.
+            $v->blocker = $client || in_array($v->status, ['published', 'cancelled'], true) ? null : $readiness->blocker($v->social_account_id, $photos);
+            if ($client) {
+                unset($v->last_error, $v->platform_status);
+            } else {
+                $v->events = DB::select('SELECT attempt_no, event, detail, occurred_at AS at FROM publish_events WHERE content_variant_id = ? ORDER BY occurred_at DESC, id DESC LIMIT 30', [$v->id]);
+            }
         }
-        $item->media = DB::select('SELECT ma.id, ma.name, ma.kind, ma.width, ma.height, cim.position FROM content_item_media cim JOIN media_assets ma ON ma.id = cim.media_asset_id
+        $item->media = DB::select('SELECT ma.id, ma.name, ma.kind, ma.width, ma.height, ma.duration_seconds::float AS duration, f.mime_type, f.size_bytes, cim.position FROM content_item_media cim JOIN media_assets ma ON ma.id = cim.media_asset_id JOIN files f ON f.id = ma.file_id
             WHERE cim.content_item_id = ? AND ma.deleted_at IS NULL ORDER BY cim.position', [$item->id]);
         $item->approval = DB::selectOne("SELECT ar.id, ar.status, ar.requested_at, ar.decided_at, p.name AS decided_by_name,
               EXISTS (SELECT 1 FROM audit_events ae WHERE ae.subject_id = ar.content_item_id AND ae.action = 'content.approval_reminded' AND ae.after->>'approval_id' = ar.id::text) AS reminded
@@ -130,8 +142,10 @@ final class ContentController extends Controller
         $rows = DB::select("SELECT ae.action, ae.occurred_at AS at, p.name AS actor, ae.before, ae.after FROM audit_events ae LEFT JOIN tenant_people() p ON p.membership_id = ae.actor_id
               WHERE ae.subject_type = 'content_item' AND ae.subject_id = ?
             UNION ALL
+            SELECT 'variant.submitted', cv.submitted_at, NULL, NULL, jsonb_build_object('platform', cv.platform_code) FROM content_variants cv WHERE cv.content_item_id = ? AND cv.submitted_at IS NOT NULL AND (cv.published_at IS NULL OR cv.published_at > cv.submitted_at)
+            UNION ALL
             SELECT 'variant.published', cv.published_at, NULL, NULL, jsonb_build_object('platform', cv.platform_code) FROM content_variants cv WHERE cv.content_item_id = ? AND cv.published_at IS NOT NULL
-            ORDER BY 2", [$itemId, $itemId]);
+            ORDER BY 2", [$itemId, $itemId, $itemId]);
         if ($client) {
             $rows = array_values(array_filter($rows, fn ($r) => in_array($r->action, ['content.approval_requested', 'content.approved', 'content.changes_requested', 'variant.published'], true)));
         }
@@ -167,7 +181,7 @@ final class ContentController extends Controller
             }
         }
 
-        return ['totals' => $totals, 'updated_on' => max(array_column($rows, 'metric_on')), 'demo' => (bool) config('plannio.force_fake_connectors')];
+        return ['totals' => $totals, 'updated_on' => max(array_column($rows, 'metric_on')), 'demo' => DataOrigin::hasSamples('sa.id IN (SELECT social_account_id FROM content_variants WHERE content_item_id = ?)', [$itemId])];
     }
 
     /**
@@ -285,36 +299,40 @@ final class ContentController extends Controller
         return response()->json($this->item($item->id));
     }
 
-    public function publishNow(string $content, ConnectorRegistry $registry): JsonResponse
+    /** Encola el envío a cada red. «Publicada» solo aparece cuando la red confirma. */
+    public function publishNow(string $content, ConnectorRegistry $registry, Readiness $readiness): JsonResponse
     {
         $item = $this->item($content);
         Gate::authorize('content.schedule', [$item]);
         abort_unless(in_array($item->status, ['draft', 'scheduled'], true), 422, 'Esta publicación no se puede publicar en su estado actual.');
         $this->assertApproved($item);
-        $variants = DB::select("SELECT id, platform_code FROM content_variants WHERE content_item_id = ? AND status IN ('draft','scheduled')", [$item->id]);
+        $variants = DB::select("SELECT id, social_account_id FROM content_variants WHERE content_item_id = ? AND status IN ('draft','scheduled')", [$item->id]);
         abort_if($variants === [], 422, 'Agrega al menos una red antes de publicar.');
         $this->assertPublishable($item);
+        $photos = self::hasPhotos($item->id);
+        $blockers = array_values(array_filter(array_map(fn ($v) => $readiness->blocker($v->social_account_id, $photos), $variants)));
+        // Si ninguna red puede publicar no se intenta: la publicación queda como estaba y se explica qué falta.
+        if (count($blockers) === count($variants)) {
+            return response()->json(['message' => implode(' ', array_unique(array_column($blockers, 'message'))), 'code' => $blockers[0]['code'], 'blockers' => $blockers], 422);
+        }
         DB::update("UPDATE content_variants SET status = 'scheduled', scheduled_at = now() WHERE content_item_id = ? AND status IN ('draft','scheduled')", [$item->id]);
         DB::update("UPDATE content_items SET status = 'publishing', schedule_mode = 'now' WHERE id = ?", [$item->id]);
-        $demo = false;
-        foreach ($variants as $v) {
-            $settings = (array) DB::selectOne('SELECT * FROM integration_settings WHERE platform_code = ?', [$v->platform_code]);
-            $demo = $demo || ! $registry->isLive($v->platform_code, $settings);
-        }
+        $demo = $registry->forcesFake();
         Audit::log('content.published_now', 'content_item', $item->id, null, ['demo' => $demo]);
         // La llamada a cada red ocurre con todo lo anterior ya guardado, nunca dentro de una transacción abierta.
         TenantContext::afterCommitting(function () use ($variants) {
             foreach ($variants as $v) {
-                PublishVariantJob::dispatchSync($this->access()->tenantId, $v->id);
+                PublishVariantJob::dispatch($this->access()->tenantId, $v->id)->onQueue('publishing');
             }
         });
-
         $fresh = $this->item($item->id);
-        $ok = in_array($fresh->status, ['published', 'partially_published'], true);
 
-        return response()->json(['item' => $fresh, 'demo' => $demo, 'message' => ! $ok
-            ? 'No se pudo publicar en todas las redes. Revisa la cola de reintentos.'
-            : ($demo ? 'DEMO: publicación simulada con el conector de prueba. No se publicó en ninguna red.' : 'Publicación enviada.')]);
+        return response()->json(['item' => $fresh, 'demo' => $demo, 'message' => match ($fresh->status) {
+            'published' => $demo ? 'Prueba automática: no se publicó en ninguna red.' : 'Publicada: la red confirmó la publicación.',
+            'partially_published' => 'Se publicó en algunas redes. Revisa las que fallaron.',
+            'failed' => 'No se pudo publicar. Revisa el motivo en cada red.',
+            default => 'Enviando a las redes. Te mostraremos cuando cada una confirme.',
+        }]);
     }
 
     public function cancel(string $content): JsonResponse
@@ -534,7 +552,7 @@ final class ContentController extends Controller
         $this->need('content.schedule');
         [$where, $args] = $this->access()->brandFilter('ci.brand_id');
         $rows = DB::select("SELECT cv.id, cv.content_item_id, ci.title, b.name AS brand_name, cv.platform_code, cv.status, cv.attempts, cv.max_attempts,
-              cv.next_retry_at, cv.scheduled_at, cv.last_error
+              cv.next_retry_at, cv.scheduled_at, cv.last_error, cv.submitted_at, cv.platform_status
             FROM content_variants cv JOIN content_items ci ON ci.id = cv.content_item_id JOIN brands b ON b.id = ci.brand_id
             WHERE cv.status IN ('retrying','failed','publishing') AND ci.deleted_at IS NULL AND $where
             ORDER BY (cv.status = 'failed') DESC, cv.next_retry_at NULLS LAST LIMIT 200", $args);
@@ -542,17 +560,20 @@ final class ContentController extends Controller
         return response()->json(['data' => $rows, 'retry_minutes' => [1, 3, 9, 27, 81], 'max_attempts' => (int) config('plannio.publishing.max_attempts')]);
     }
 
-    public function retry(string $variant): JsonResponse
+    public function retry(string $variant, Readiness $readiness): JsonResponse
     {
-        $v = DB::selectOne('SELECT cv.id, cv.status, cv.attempts, cv.max_attempts, ci.id AS item_id, ci.brand_id FROM content_variants cv JOIN content_items ci ON ci.id = cv.content_item_id WHERE cv.id = ?', [self::uuidOr404($variant)]);
+        $v = DB::selectOne('SELECT cv.id, cv.status, cv.attempts, cv.max_attempts, cv.social_account_id, ci.id AS item_id, ci.brand_id FROM content_variants cv JOIN content_items ci ON ci.id = cv.content_item_id WHERE cv.id = ?', [self::uuidOr404($variant)]);
         abort_if($v === null, 404, 'No encontramos esta publicación.');
         Gate::authorize('content.schedule', [$v]);
         abort_unless(in_array($v->status, ['failed', 'retrying'], true), 422, 'Esta publicación no está en la cola de reintentos.');
         // Reintento manual: concede un intento más (los automáticos siguen limitados a 5; la base admite hasta 10 en total).
         abort_if($v->attempts >= 10, 422, 'Esta publicación agotó sus intentos. Duplícala para volver a publicarla.');
-        DB::update("UPDATE content_variants SET status = 'retrying', max_attempts = greatest(max_attempts, least(attempts + 1, 10)), next_retry_at = now(), last_error = NULL WHERE id = ?", [$v->id]);
+        $blocker = $readiness->blocker($v->social_account_id);
+        abort_if($blocker !== null, 422, $blocker['message'] ?? '');
+        DB::update("UPDATE content_variants SET status = 'retrying', max_attempts = greatest(max_attempts, least(attempts + 1, 10)), next_retry_at = now(), last_error = NULL, submitted_at = NULL, platform_ref = NULL, platform_status = NULL, next_check_at = NULL WHERE id = ?", [$v->id]);
         DB::update("UPDATE content_items SET status = 'publishing' WHERE id = ?", [$v->item_id]);
         Audit::log('content.retry_requested', 'content_variant', $v->id);
+        TenantContext::afterCommitting(fn () => PublishVariantJob::dispatch($this->access()->tenantId, $v->id)->onQueue('publishing'));
 
         return response()->json(['ok' => true]);
     }
@@ -601,17 +622,37 @@ final class ContentController extends Controller
         }
     }
 
+    /** programada → en proceso → enviada → confirmada: cuatro momentos distintos que la persona ve por separado. */
+    private static function stage(object $v): string
+    {
+        return match (true) {
+            $v->status === 'published' => 'confirmed',
+            $v->status === 'publishing' && $v->submitted_at !== null => 'submitted',
+            $v->status === 'publishing' => 'sending',
+            default => $v->status,
+        };
+    }
+
     /** Última revisión antes de programar o publicar: cuenta vigente, longitud del texto y opciones obligatorias. */
     private function assertPublishable(object $item): void
     {
-        foreach (DB::select("SELECT cv.platform_code, p.name AS platform_name, p.text_limit, coalesce(cv.text_override, ci.base_text) AS text, sa.deleted_at AS account_gone,
+        $media = DB::select('SELECT ma.kind, f.size_bytes, ma.duration_seconds::float AS duration FROM content_item_media cim JOIN media_assets ma ON ma.id = cim.media_asset_id JOIN files f ON f.id = ma.file_id
+            WHERE cim.content_item_id = ? AND ma.deleted_at IS NULL', [$item->id]);
+        foreach (DB::select("SELECT cv.platform_code, cv.format, p.name AS platform_name, p.text_limit, coalesce(cv.text_override, ci.base_text) AS text, sa.deleted_at AS account_gone,
               EXISTS (SELECT 1 FROM content_variant_tiktok_options o WHERE o.content_variant_id = cv.id) AS tiktok_ready
             FROM content_variants cv JOIN content_items ci ON ci.id = cv.content_item_id JOIN platforms p ON p.code = cv.platform_code JOIN social_accounts sa ON sa.id = cv.social_account_id
             WHERE cv.content_item_id = ? AND cv.status IN ('draft','scheduled')", [$item->id]) as $v) {
             abort_if($v->account_gone !== null, 422, "La cuenta de {$v->platform_name} ya no está conectada. Edita la publicación y elige otra.");
             abort_if($v->text_limit !== null && mb_strlen((string) $v->text) > $v->text_limit, 422, "El texto supera el límite de {$v->text_limit} caracteres de {$v->platform_name}.");
             abort_if($v->platform_code === 'tiktok' && ! $v->tiktok_ready, 422, 'Completa la privacidad y la declaración de TikTok antes de programar.');
+            $problem = MediaRules::problem($v->platform_code, $v->format, $media, (string) $v->text);
+            abort_if($problem !== null, 422, "{$v->platform_name}: $problem");
         }
+    }
+
+    private static function hasPhotos(string $itemId): bool
+    {
+        return DB::selectOne("SELECT 1 AS x FROM content_item_media cim JOIN media_assets ma ON ma.id = cim.media_asset_id WHERE cim.content_item_id = ? AND ma.kind = 'image' AND ma.deleted_at IS NULL LIMIT 1", [$itemId]) !== null;
     }
 
     private function assertApproved(object $item): void

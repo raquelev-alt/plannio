@@ -26,6 +26,10 @@ final class DispatchDuePublicationsJob implements ShouldQueue
         $this->flagUnconfirmed($db);
         $this->flagExpired($db);
 
+        foreach ($db->select("SELECT tenant_id, id FROM content_variants WHERE status = 'publishing' AND submitted_at IS NOT NULL AND next_check_at <= now() ORDER BY next_check_at LIMIT 500") as $row) {
+            ConfirmPublicationJob::dispatch($row->tenant_id, $row->id)->onQueue('publishing');
+        }
+
         $due = $db->select(<<<SQL
             SELECT cv.tenant_id, cv.id FROM content_variants cv
             JOIN content_items ci ON ci.tenant_id = cv.tenant_id AND ci.id = cv.content_item_id
@@ -46,8 +50,11 @@ final class DispatchDuePublicationsJob implements ShouldQueue
     /** Quedaron en «publishing» porque el proceso se cortó: no se sabe si la red las recibió, así que decide una persona. */
     private function flagUnconfirmed(ConnectionInterface $db): void
     {
-        $this->fail($db, "cv.status = 'publishing' AND cv.updated_at < now() - make_interval(mins => ?)", [(int) config('plannio.publishing.stuck_after_minutes')],
+        $this->fail($db, "cv.status = 'publishing' AND cv.submitted_at IS NULL AND cv.updated_at < now() - make_interval(mins => ?)", [(int) config('plannio.publishing.stuck_after_minutes')],
             'No pudimos confirmar si se publicó. Revisa la cuenta en la red antes de reintentar, para no publicarla dos veces.');
+        // La red la recibió, pero nunca confirmó.
+        $this->fail($db, "cv.status = 'publishing' AND cv.submitted_at < now() - make_interval(hours => ?)", [(int) config('plannio.publishing.confirm_max_hours')],
+            'La red recibió la publicación, pero no confirmó que esté publicada. Revísala en la red antes de reintentar.');
     }
 
     /** Vencieron mientras la agencia estaba suspendida o la marca archivada. */

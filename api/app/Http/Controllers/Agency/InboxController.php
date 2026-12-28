@@ -112,6 +112,8 @@ final class InboxController extends Controller
             WHERE m.thread_id = ? ORDER BY m.created_at, m.direction', [$id]);
         $row->can_reply = $this->access()->canBrand(self::PERMISSION, $row->brand_id, 'work');
         $row->demo = $this->demo();
+        // Sin el permiso de mensajes de la red no se puede responder desde aquí: la pantalla lo explica en vez de ofrecer un botón que falla.
+        $row->reply_available = $this->demo();
 
         return $row;
     }
