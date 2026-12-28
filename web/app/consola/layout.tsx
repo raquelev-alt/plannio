@@ -7,6 +7,7 @@ import { ToastProvider } from "@/components/ui";
 function Frame({ children }: { children: React.ReactNode }) {
   const { me, staffCan: can } = useSession();
   // El menú se ajusta al rol de plataforma (PLA-01). La API valida el permiso en cada endpoint.
+  // Blog, SEO, chatbot, secuencias, plantillas, boletines y mensajería aún no existen: no se ofrecen en el menú hasta que funcionen.
   const groups: NavGroup[] = [
     { label: "Plataforma", items: [
       { label: "Agencias", href: "/consola/agencias", icon: "store", show: can("agencies.view") },
@@ -24,19 +25,9 @@ function Frame({ children }: { children: React.ReactNode }) {
       { label: "Página de inicio", href: "/consola/sitio", icon: "globe", show: can("site.view") },
       { label: "Páginas", href: "/consola/paginas", icon: "file", show: can("pages.view") },
       { label: "Políticas", href: "/consola/politicas", icon: "shield", show: can("site.view") },
-      { label: "Blog", href: "/consola/pendiente/blog", icon: "edit", show: can("blog.view") },
-      { label: "SEO e IA", href: "/consola/pendiente/seo", icon: "search", show: can("seo.view") },
-      { label: "Chatbot", href: "/consola/pendiente/chatbot", icon: "chat", show: can("chatbot.view") },
-      { label: "Ventana de salida", href: "/consola/pendiente/salida", icon: "out", show: can("exit_popup.view") },
-    ] },
-    { label: "Marketing", items: [
-      { label: "Secuencias", href: "/consola/pendiente/secuencias", icon: "refresh", show: can("flows.view") },
-      { label: "Plantillas", href: "/consola/pendiente/plantillas", icon: "file", show: can("templates.view") },
-      { label: "Suscriptores y boletines", href: "/consola/pendiente/boletines", icon: "megaphone", show: can("newsletters.view") },
     ] },
     { label: "Administración", items: [
       { label: "Conexión con el CRM", href: "/consola/crm", icon: "link", show: can("crm.view") },
-      { label: "Correo y mensajería", href: "/consola/pendiente/mensajeria", icon: "chat", show: can("messaging.view") },
       { label: "Equipo y roles", href: "/consola/equipo", icon: "users", show: can("staff.view") },
       { label: "Auditoría", href: "/consola/auditoria", icon: "lock", show: can("audit.view") },
     ] },
