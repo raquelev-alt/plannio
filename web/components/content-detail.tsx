@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Reschedule } from "./calendar/reschedule";
 import { Thumb } from "./calendar/card";
+import { Player } from "./media-ui";
 import { useSession } from "./session";
 import { Confirm, DemoFlag, ErrorState, Icon, Modal, NoPermission, Pill, Plat, Skeleton, useAction, useApi, useDialog, useToast } from "./ui";
 import { api } from "@/lib/api";
@@ -12,14 +13,14 @@ import { PLATFORM, compact, dateTime, dayKey, initials, num, time } from "@/lib/
 import { useLive } from "@/lib/use-live";
 
 export type Variant = {
-  id: string; social_account_id: string; platform_code: string; format: string; format_name: string; text_override: string | null; cta_type: string | null; cta_url: string | null; scheduled_at: string | null; status: string; attempts: number; max_attempts: number;
+  id: string; social_account_id: string; platform_code: string; format: string; format_name: string; text_override: string | null; cta_type: string | null; cta_url: string | null; scheduled_at: string | null; status: string; stage: string; blocker: { code: string; message: string } | null; submitted_at: string | null; attempts: number; max_attempts: number;
   next_retry_at: string | null; published_at: string | null; last_error: string | null; account_name: string; permalink: string | null; is_demo: boolean;
   tiktok: null | { privacy_level: string; allow_comment: boolean; allow_duet: boolean; allow_stitch: boolean; commercial_your_brand: boolean; commercial_branded_content: boolean; consent: boolean };
 };
 export type Detail = {
   id: string; brand_id: string; brand_name: string; brand_color: string | null; client_name: string | null; timezone: string; title: string; base_text: string; first_comment: string | null; status: string; approval_required: boolean; ai_generated: boolean;
   same_schedule: boolean; commercial_date_id: string | null; lock_version: number; can: Can; campaign: { id: string; name: string } | null; recurrence: { frequency: "weekly" | "monthly"; until_on: string | null } | null; variants: Variant[];
-  media: { id: string; name: string; kind: "image" | "video" }[]; approval: null | { status: string; requested_at: string; decided_at: string | null; decided_by_name: string | null; reminded: boolean };
+  media: { id: string; name: string; kind: "image" | "video"; duration: number | null; mime_type: string | null }[]; approval: null | { status: string; requested_at: string; decided_at: string | null; decided_by_name: string | null; reminded: boolean };
   comments: { id: string; body: string; created_at: string; author: string; audience: string }[]; history: { action: string; at: string; actor: string | null; detail: { from: string | null; to: string | null; platform: string | null } }[];
   results: null | { totals: Record<"reach" | "interactions" | "clicks" | "saves", number | null>; updated_on: string; demo: boolean }; attempts?: { content_variant_id: string; platform_code: string; attempt_no: number; outcome: string; error_message: string | null; attempted_at: string }[];
 };
@@ -28,7 +29,10 @@ const EVENTS: Record<string, string> = {
   "content.created": "Creada", "content.imported": "Importada desde un archivo", "content.updated": "Editada", "content.moved": "Reprogramada", "content.scheduled": "Programada", "content.published_now": "Enviada a publicar", "content.cancelled": "Cancelada", "content.deleted": "Eliminada",
   "content.restored": "Recuperada", "content.duplicated": "Creada como copia", "content.recurred": "Creada por la repetición", "content.approval_requested": "Enviada a aprobación del cliente", "content.approval_reminded": "Recordatorio enviado al cliente", "content.approved": "Aprobada", "content.changes_requested": "Pidió cambios",
 };
-const VST: Record<string, string> = { draft: "Borrador", scheduled: "Programada", published: "Publicada", publishing: "Publicando", retrying: "Reintentando", failed: "Falló", cancelled: "Cancelada" };
+const VST: Record<string, string> = { draft: "Borrador", scheduled: "Programada", published: "Publicada", publishing: "En proceso", retrying: "Reintentando", failed: "Falló", cancelled: "Cancelada" };
+/** Programada, enviada y confirmada son tres momentos distintos: solo el último significa que la red la publicó. */
+const STEPS: [string, string][] = [["scheduled", "Programada"], ["submitted", "Enviada"], ["confirmed", "Confirmada por la red"]];
+const STAGES: Record<string, number> = { scheduled: 0, sending: 0, retrying: 0, submitted: 1, confirmed: 2 };
 const ago = (at: string) => { const d = Math.floor((Date.now() - new Date(at).getTime()) / 86_400_000); return d <= 0 ? "hoy" : d === 1 ? "desde ayer" : `desde hace ${d} días`; };
 
 /** PUB-05, APR-01/02 · Panel lateral con toda la información de una publicación y las acciones que permite el rol. */
@@ -96,7 +100,7 @@ function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () 
         <div className="dw-sum">
           {media ? (
             // eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API con la sesión
-            <div className="dw-media">{media.kind === "video" ? <video src={`/api/media/${media.id}/file`} controls preload="metadata" aria-label={media.name} /> : <img src={`/api/media/${media.id}/file`} alt={media.name} />}</div>
+            <div className="dw-media">{media.kind === "video" ? <Player m={media} /> : <img src={`/api/media/${media.id}/file`} alt={media.name} />}</div>
           ) : <div className="dw-media none"><Icon name="image" size={24} />Sin diseño todavía</div>}
           <dl className="dw-facts">
             <div><dt>Fecha</dt><dd>{first ? <>{dayLabel(dayKey(first, d.timezone))}, <b>{time(first, d.timezone)}</b>{times.size > 1 && <small>Cada red tiene su propia hora</small>}</> : "Sin fecha"}</dd></div>
@@ -112,9 +116,12 @@ function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () 
           <div className="dw-vars">{d.variants.map((v) => (
             <div className="dw-var" key={v.id}><Plat code={v.platform_code} /><div className="grow"><b>{v.account_name}</b><small>{v.format_name} · {v.scheduled_at ? dateTime(v.scheduled_at, d.timezone) : "sin fecha"}</small>
               {v.status === "retrying" && v.next_retry_at && <small>Nuevo intento: {dateTime(v.next_retry_at, d.timezone)} ({v.attempts} de {v.max_attempts})</small>}
-              {v.last_error && !client && <small className="dw-err">{v.last_error}</small>}
+              {STAGES[v.stage] !== undefined && <ol className="vstage" aria-label="Avance del envío">{STEPS.map(([k, l], i) => { const at = STAGES[v.stage]!; return <li key={k} className={i > at ? "" : k === "confirmed" ? "on ok" : "on"}><i aria-hidden="true" />{l}{i === at && <span className="sr-only"> (estado actual)</span>}</li>; })}</ol>}
+              {v.stage === "submitted" && <small>La red la recibió y la está procesando. Aún no confirma que esté visible.</small>}
+              {v.blocker && !client && ["draft", "scheduled", "failed", "retrying"].includes(v.status) && <small className="dw-err">{v.blocker.message}</small>}
+              {v.last_error && v.last_error !== v.blocker?.message && !client && <small className="dw-err">{v.last_error}</small>}
               {v.permalink && <small><a href={v.permalink} target="_blank" rel="noopener noreferrer">Ver en {PLATFORM[v.platform_code]?.[2]}</a></small>}
-              {v.is_demo && <DemoFlag>DEMO · simulada</DemoFlag>}</div><Pill status={v.status} label={v.status === "draft" && d.status === "pending_approval" ? "Esperando aprobación" : VST[v.status]} /></div>
+              {v.is_demo && <DemoFlag>De ejemplo</DemoFlag>}</div><Pill status={v.status} label={v.status === "draft" && d.status === "pending_approval" ? "Esperando aprobación" : v.stage === "submitted" ? "Enviada" : v.stage === "confirmed" ? "Confirmada" : VST[v.status]} /></div>
           ))}</div>
           {d.variants.some((v) => ["failed", "retrying"].includes(v.status)) && !client && <p style={{ margin: "8px 0 0" }}><Link href="/app/cola">Ver la cola de reintentos</Link></p>}
         </section>
@@ -152,9 +159,9 @@ function Body({ d, reload, onChange, onClose, onOpen }: { d: Detail; reload: () 
 
         <section className="dw-sec"><h3>Historial</h3>
           <ol className="tl">{d.history.map((h, i) => (
-            <li key={i}><b>{h.action === "variant.published" ? `Publicada en ${PLATFORM[h.detail.platform ?? ""]?.[2] ?? "la red"}` : EVENTS[h.action] ?? "Actualizada"}{h.action === "content.moved" && h.detail.to && ` para el ${dayLabel(dayKey(h.detail.to, d.timezone))}, ${time(h.detail.to, d.timezone)}`}{h.actor && ` por ${h.actor}`}</b><small>{dateTime(h.at, d.timezone)}</small></li>
+            <li key={i}><b>{["variant.published", "variant.submitted"].includes(h.action) ? `${h.action === "variant.published" ? "Confirmada por" : "Enviada a"} ${PLATFORM[h.detail.platform ?? ""]?.[2] ?? "la red"}` : EVENTS[h.action] ?? "Actualizada"}{h.action === "content.moved" && h.detail.to && ` para el ${dayLabel(dayKey(h.detail.to, d.timezone))}, ${time(h.detail.to, d.timezone)}`}{h.actor && ` por ${h.actor}`}</b><small>{dateTime(h.at, d.timezone)}</small></li>
           ))}{d.history.length === 0 && <li><b>Sin movimientos registrados</b></li>}</ol>
-          {d.attempts && d.attempts.length > 0 && <details className="dw-own"><summary>Intentos de publicación ({d.attempts.length})</summary><ul className="dw-att">{d.attempts.map((a) => <li key={a.content_variant_id + a.attempt_no}><Plat code={a.platform_code} small /> Intento {a.attempt_no}, {dateTime(a.attempted_at, d.timezone)}: {a.outcome === "success" ? "publicado" : a.error_message ?? "falló"}</li>)}</ul></details>}
+          {d.attempts && d.attempts.length > 0 && <details className="dw-own"><summary>Intentos de publicación ({d.attempts.length})</summary><ul className="dw-att">{d.attempts.map((a) => <li key={a.content_variant_id + a.attempt_no}><Plat code={a.platform_code} small /> Intento {a.attempt_no}, {dateTime(a.attempted_at, d.timezone)}: {a.outcome === "success" ? "aceptado por la red" : a.error_message ?? "falló"}</li>)}</ul></details>}
         </section>
       </div>
 

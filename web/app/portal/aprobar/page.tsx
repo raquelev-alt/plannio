@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ContentDetail } from "@/components/content-detail";
 import { PageHead } from "@/components/shell";
 import { Thumb } from "@/components/calendar/card";
+import { Player } from "@/components/media-ui";
 import { Empty, Icon, Load, NoPermission, Pill, Plat, useAction, useApi } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { api } from "@/lib/api";
@@ -31,7 +32,7 @@ export default function Aprobar() {
           <div className="appr-list">
             {d.data.map((r) => (
               <article className="appr" key={r.id}>
-                <div className="appr-media">{r.media[0]?.kind === "video" ? <video src={`/api/media/${r.media[0].id}/file`} controls preload="metadata" aria-label={r.media[0].name} /> : <Thumb thumb={r.media[0] ?? null} color={r.brand_color} brand={r.brand_name} />}{r.media.length > 1 && <em>{r.media.length} archivos</em>}</div>
+                <div className="appr-media">{r.media[0]?.kind === "video" ? <Player m={r.media[0]} /> : <Thumb thumb={r.media[0] ?? null} color={r.brand_color} brand={r.brand_name} />}{r.media.length > 1 && <em>{r.media.length} archivos</em>}</div>
                 <div className="appr-body">
                   <div className="appr-top"><div className="grow"><h2 className="appr-t">{r.title}</h2><p className="appr-meta">{r.brand_name}</p></div><Pill status="pending_approval" label="Espera tu respuesta" /></div>
                   <p className="appr-when"><Icon name="cal" size={17} /><b>{r.scheduled_at ? dateTime(r.scheduled_at) : "Sin fecha todavía"}</b><span className="plat-row">{r.platforms.map((p) => <Plat key={p} code={p} small />)}</span></p>

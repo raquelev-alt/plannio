@@ -9,11 +9,12 @@ import { ApiError, api } from "@/lib/api";
 import { addDays, dayLabel, daysBetween, dow, today, toInstant, type CalendarDate } from "@/lib/calendar";
 import { PLATFORM, num } from "@/lib/format";
 import { MediaPanel } from "./media";
-import { CTAS, PRIVACY, STEPS, mediaWarnings, payload, problem, stepOf, textFor, whenFor, type Account, type Draft, type Format, type Mode, type Step, type TikTok } from "./model";
+import { CTAS, NOT_YET, PRIVACY, STEPS, mediaWarnings, payload, problem, stepOf, textFor, whenFor, type Account, type Draft, type Format, type Mode, type Step, type TikTok } from "./model";
 import { PreviewPanel } from "./preview";
 
 type Brand = { id: string; name: string; color: string | null; timezone: string };
-type Conn = { accounts: Account[]; formats: Format[]; groups: { demo: boolean }[] };
+type Conn = { accounts: Account[]; formats: Format[]; demo: boolean };
+type Creator = { data: null | { nickname: string; privacy: string[]; comment_disabled: boolean; duet_disabled: boolean; stitch_disabled: boolean; max_seconds: number }; message?: string };
 const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const NAMES = Object.fromEntries(Object.entries(PLATFORM).map(([k, v]) => [k, v[2]]));
 /** El formato más común de cada red va por defecto; la lista de la API viene en orden alfabético. */
@@ -46,12 +47,15 @@ export function Editor({ start, brands, past }: { start: Draft; brands: Brand[];
   const near = useApi<{ data: CalendarDate[] }>(d.date ? `/calendar/dates?from=${d.date}&to=${addDays(d.date, 6)}&brand_id=${d.brand}` : null);
 
   const usable = useMemo(() => (conn.data?.accounts ?? []).filter((a) => a.status !== "revoked" && conn.data!.formats.some((f) => f.platform_code === a.platform_code && f.supports_publish)), [conn.data]);
-  const formatsOf = (a: Account) => conn.data?.formats.filter((f) => f.platform_code === a.platform_code) ?? [];
+  const formatsOf = (a: Account) => conn.data?.formats.filter((f) => f.platform_code === a.platform_code && (!NOT_YET.includes(f.format) || d.formats[a.id] === f.format)) ?? [];
   const chosen = usable.filter((a) => d.accounts.includes(a.id));
   const limits = Object.fromEntries((conn.data?.formats ?? []).map((f) => [f.platform_code, f.text_limit]));
   const label = (a: Account) => (usable.filter((x) => x.platform_code === a.platform_code).length > 1 ? `${NAMES[a.platform_code]} · ${a.display_name}` : NAMES[a.platform_code] ?? a.platform_code);
   const has = (p: string) => chosen.some((a) => a.platform_code === p);
-  const demo = conn.data?.groups.some((g) => g.demo) ?? false;
+  const demo = conn.data?.demo ?? false;
+  // TikTok obliga a mostrar las opciones que hoy permite cada cuenta.
+  const ttAcc = chosen.find((a) => a.platform_code === "tiktok" && !a.is_sample), creator = useApi<Creator>(ttAcc ? `/connections/${ttAcc.id}/creator-info` : null), who = creator.data?.data ?? null;
+  const blocks = [...new Map(chosen.filter((a) => a.publish_blocker).map((a) => [a.publish_blocker!.message, a.publish_blocker!])).values()];
   const canSchedule = can("content.schedule");
 
   // Una publicación nueva empieza con Instagram y Facebook, como en el prototipo.
@@ -146,7 +150,7 @@ export function Editor({ start, brands, past }: { start: Draft; brands: Brand[];
   const over = chosen.filter((a) => limits[a.platform_code] != null && [...textFor(d, a.id)].length > limits[a.platform_code]!);
   const blocked = problem(d, chosen, limits, NAMES, brand.timezone);
   // Lo que impide enviar va primero; después, lo que la red rechazaría aunque Plannio lo acepte.
-  const issue = blocked ?? (d.mode === "draft" ? null : warnings[0] ?? null);
+  const issue = blocked ?? (d.mode === "draft" ? null : warnings[0] ?? (chosen.length > 0 && chosen.every((a) => a.publish_blocker) ? blocks[0]!.message : null));
   const whenText = (a: Account) => { const w = whenFor(d, a.id); return d.mode === "now" ? "Ahora mismo" : w.date ? `${dayLabel(w.date)}, ${w.time}` : "Sin fecha todavía"; };
   const next = d.mode === "draft" ? "Se guarda como borrador y puedes seguir editándola cuando quieras." : d.mode === "now" ? "Sale de inmediato en las redes elegidas, sin aprobación del cliente." : d.approval ? `Tu cliente recibe un aviso para aprobarla. Cuando la apruebe, saldrá sola en la fecha elegida.` : "Queda programada y sale sola en la fecha elegida.";
   const saveDraft = d.mode !== "draft" && <button type="button" className="btn" disabled={busy !== ""} onClick={() => save("draft")}>{d.status === "scheduled" && !d.approval ? "Guardar cambios" : "Guardar borrador"}</button>;
@@ -158,7 +162,7 @@ export function Editor({ start, brands, past }: { start: Draft; brands: Brand[];
         <header className="ed-top">
           <h1>{start.id ? "Editar publicación" : "Nueva publicación"}</h1>
           <label className="ed-brand"><span className="bdot" style={{ background: brand.color ?? "#3B5BFD" }} /><select id="ed-brand" aria-label="Marca" value={d.brand} disabled={!!start.id} title={start.id ? "La marca no se cambia al editar. Usa «A otras marcas» en el calendario para copiarla." : undefined} onChange={(e) => up({ brand: e.target.value, accounts: [], media: [], campaign: "" })}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-          {d.status && <Pill status={d.status} />}{demo && <DemoFlag>DEMO · no publica en redes reales</DemoFlag>}
+          {d.status && <Pill status={d.status} />}{demo && <DemoFlag>PRUEBAS: no publica en redes reales</DemoFlag>}
           <span className="grow" />
           <div className="ed-do">{saveDraft}{step < 4 && primary}</div>
           <button type="button" className="iconbtn ed-x" aria-label="Cerrar y volver al calendario" onClick={() => (dirty ? setAsk("leave") : router.push("/app/calendario"))}><Icon name="x" size={20} /></button>
@@ -196,6 +200,7 @@ export function Editor({ start, brands, past }: { start: Draft; brands: Brand[];
                     {can("connections.manage") && <Link href={"/app/conexiones?marca=" + d.brand} className="ed-add"><Icon name="plus" size={18} />{usable.length === 0 ? "Conectar la primera cuenta" : "Agregar cuentas"}</Link>}
                     {usable.length === 0 && <p className="muted">Esta marca no tiene cuentas donde publicar.</p>}
                   </div>)}
+                {blocks.length > 0 && <div className="notice warn ed-block"><b>{blocks.length === chosen.length || chosen.every((a) => a.publish_blocker) ? "Puedes prepararla, pero todavía no se puede enviar" : "Algunas redes todavía no pueden recibirla"}</b>{blocks.map((b) => <p key={b.message}>{b.message}</p>)}{can("connections.manage") && <p><Link href={"/app/conexiones?marca=" + d.brand}>Ir a Conexiones</Link></p>}</div>}
                 {warnings.map((w) => <p className="hint warn" key={w}><Icon name="alert" size={16} />{w}</p>)}
               </section>
 
@@ -222,9 +227,9 @@ export function Editor({ start, brands, past }: { start: Draft; brands: Brand[];
                     </div>
                     {own.platform_code === "google_business" && d.cta && d.cta !== "call" && <Field label="Enlace del botón" id="ed-ctau"><input className="input" id="ed-ctau" type="url" placeholder="https://" value={d.ctaUrl} onChange={(e) => up({ ctaUrl: e.target.value })} /></Field>}
                     {own.platform_code === "tiktok" && (
-                      <div className="ed-tt"><h4>Opciones que exige TikTok</h4>
-                        <Field label="Quién puede verlo" id="tt-p"><select className="select" id="tt-p" value={d.tiktok.privacy_level} onChange={(e) => tt({ privacy_level: e.target.value })}><option value="" disabled>Elige una opción</option>{PRIVACY.map(([v, l]) => <option key={v} value={v} disabled={v === "SELF_ONLY" && d.tiktok.commercial_branded_content}>{l}</option>)}</select></Field>
-                        <div className="toggles">{([["allow_comment", "Permitir comentarios"], ["allow_duet", "Permitir dúos"], ["allow_stitch", "Permitir stitch"]] as const).map(([k, l]) => <label className="check" key={k}><input type="checkbox" checked={d.tiktok[k]} onChange={(e) => tt({ [k]: e.target.checked })} /> {l}</label>)}</div>
+                      <div className="ed-tt"><h4>Opciones que exige TikTok</h4>{who && <p className="fhint">Se publica como {who.nickname}. Esta cuenta admite videos de hasta {num(Math.round(who.max_seconds / 60))} minutos.</p>}{creator.data?.message && <p className="hint warn"><Icon name="alert" size={16} />{creator.data.message}</p>}
+                        <Field label="Quién puede verlo" id="tt-p"><select className="select" id="tt-p" value={d.tiktok.privacy_level} onChange={(e) => tt({ privacy_level: e.target.value })}><option value="" disabled>Elige una opción</option>{PRIVACY.map(([v, l]) => <option key={v} value={v} disabled={(v === "SELF_ONLY" && d.tiktok.commercial_branded_content) || (who !== null && !who.privacy.includes(v))}>{l}</option>)}</select></Field>
+                        <div className="toggles">{([["allow_comment", "Permitir comentarios"], ["allow_duet", "Permitir dúos"], ["allow_stitch", "Permitir stitch"]] as const).map(([k, l]) => <label className="check" key={k}><input type="checkbox" disabled={!!who && { allow_comment: who.comment_disabled, allow_duet: who.duet_disabled, allow_stitch: who.stitch_disabled }[k]} checked={d.tiktok[k]} onChange={(e) => tt({ [k]: e.target.checked })} /> {l}</label>)}</div>
                         <label className="check"><input type="checkbox" checked={d.tiktok.commercial} onChange={(e) => tt({ commercial: e.target.checked, commercial_your_brand: false, commercial_branded_content: false })} /> Este video promociona una marca, producto o servicio</label>
                         {d.tiktok.commercial && <div className="toggles" style={{ paddingLeft: 22 }}><label className="check"><input type="checkbox" checked={d.tiktok.commercial_your_brand} onChange={(e) => tt({ commercial_your_brand: e.target.checked })} /> Tu marca</label><label className="check"><input type="checkbox" checked={d.tiktok.commercial_branded_content} onChange={(e) => tt({ commercial_branded_content: e.target.checked, ...(e.target.checked && d.tiktok.privacy_level === "SELF_ONLY" ? { privacy_level: "" } : {}) })} /> Contenido de marca (de un tercero)</label></div>}
                         {d.tiktok.commercial_branded_content && <small className="fhint">El contenido de marca no puede publicarse como «Solo yo».</small>}

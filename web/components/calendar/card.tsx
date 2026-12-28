@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, DragEvent } from "react";
+import { VideoThumb } from "@/components/media-ui";
 import { Icon, Plat } from "@/components/ui";
 import { TONE, type Card, type Item } from "@/lib/calendar";
 import { STATUS, initials } from "@/lib/format";
@@ -11,7 +12,8 @@ export function Thumb({ thumb, color, brand }: { thumb: Item["thumb"]; color: st
     // eslint-disable-next-line @next/next/no-img-element -- archivo privado de la agencia, servido por la API con la sesión
     return <img src={`/api/media/${thumb.id}/file`} alt="" loading="lazy" draggable={false} />;
   }
-  return <span className="th-blank" style={{ "--b": color ?? "#3B5BFD" } as CSSProperties}>{thumb ? <Icon name="play" size={18} /> : brand ? initials(brand) : <Icon name="image" size={18} />}</span>;
+  if (thumb) return <VideoThumb id={thumb.id} />;
+  return <span className="th-blank" style={{ "--b": color ?? "#3B5BFD" } as CSSProperties}>{brand ? initials(brand) : <Icon name="image" size={18} />}</span>;
 }
 
 /**

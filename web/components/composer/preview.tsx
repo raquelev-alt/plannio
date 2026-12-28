@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Player } from "@/components/media-ui";
 import { Icon, Plat } from "@/components/ui";
 import { dayLabel } from "@/lib/calendar";
 import { PLATFORM, initials } from "@/lib/format";
@@ -22,7 +23,7 @@ function Art({ media, ratio, color, style }: { media: Media[]; ratio: string; co
   return (
     <div className="ph-media" style={{ aspectRatio: ratio, background: m ? "#0F172A" : color, ...style }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API con la sesión */}
-      {!m ? <span className="ph-none">Sin diseño todavía</span> : m.kind === "video" ? <video key={m.id} src={`/api/media/${m.id}/file`} controls preload="metadata" aria-label={m.name} /> : <img src={`/api/media/${m.id}/file`} alt={m.name} />}
+      {!m ? <span className="ph-none">Sin diseño todavía</span> : m.kind === "video" ? <Player key={m.id} m={m} /> : <img src={`/api/media/${m.id}/file`} alt={m.name} />}
       {media.length > 1 && <span className="ph-dots" role="group" aria-label="Archivos">{media.map((x, n) => <button type="button" key={x.id} aria-label={`Ver archivo ${n + 1} de ${media.length}`} aria-pressed={n === i} onClick={() => setI(n)} />)}</span>}
     </div>
   );

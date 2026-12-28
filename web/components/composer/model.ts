@@ -3,9 +3,11 @@ import { addDays, today, toInstant } from "@/lib/calendar";
 import { dayKey, time } from "@/lib/format";
 import type { Detail } from "@/components/content-detail";
 
-export type Account = { id: string; platform_code: string; display_name: string; handle?: string | null; status: string };
+export type Account = { id: string; platform_code: string; display_name: string; handle?: string | null; status: string; is_sample?: boolean; publish_blocker?: { code: string; message: string } | null };
 export type Format = { platform_code: string; format: string; name: string; text_limit: number | null; supports_publish: boolean };
-export type Media = { id: string; name: string; kind: "image" | "video" };
+export type Media = { id: string; name: string; kind: "image" | "video"; duration?: number | null; mime_type?: string | null };
+/** Formatos que todavía no se pueden enviar por la API de la red: no se ofrecen. */
+export const NOT_YET = ["li_carousel", "gbp_offer", "gbp_event"];
 export type TikTok = { privacy_level: string; allow_comment: boolean; allow_duet: boolean; allow_stitch: boolean; commercial: boolean; commercial_your_brand: boolean; commercial_branded_content: boolean; consent: boolean };
 export type Mode = "now" | "schedule" | "draft";
 export type Draft = {
@@ -16,7 +18,7 @@ export type Draft = {
 export const NO_TIKTOK: TikTok = { privacy_level: "", allow_comment: false, allow_duet: false, allow_stitch: false, commercial: false, commercial_your_brand: false, commercial_branded_content: false, consent: false };
 export const CTAS: [string, string][] = [["", "Sin botón"], ["book", "Reservar"], ["call", "Llamar"], ["learn_more", "Más información"], ["order", "Comprar"], ["sign_up", "Registrarse"], ["get_offer", "Ver oferta"]];
 export const PRIVACY: [string, string, string][] = [["PUBLIC_TO_EVERYONE", "Todos", "todos"], ["MUTUAL_FOLLOW_FRIENDS", "Amigos", "amigos"], ["FOLLOWER_OF_CREATOR", "Seguidores", "seguidores"], ["SELF_ONLY", "Solo yo", "solo la cuenta"]];
-export const VIDEO_ONLY = ["reel", "tiktok_video", "yt_short", "yt_video"];
+export const VIDEO_ONLY = ["reel", "yt_short", "yt_video"];
 const NEEDS_MEDIA = ["instagram", "tiktok", "youtube"];
 
 export function blank(brand: string, p: URLSearchParams): Draft {
@@ -45,14 +47,22 @@ export function fromDetail(d: Detail): Draft {
 export const textFor = (d: Draft, account: string) => d.texts[account] ?? d.text;
 export const whenFor = (d: Draft, account: string) => (d.same ? { date: d.date, time: d.time } : d.per[account] ?? { date: d.date, time: d.time });
 
-/** Lo que la red rechazaría por falta de archivo. Es un aviso: el borrador se puede guardar igual. */
+/** Lo que la red rechazaría por sus archivos (las mismas reglas que revisa la API). Es un aviso: el borrador se puede guardar igual. */
 export function mediaWarnings(d: Draft, chosen: Account[], names: Record<string, string>): string[] {
-  const out: string[] = [];
+  const out: string[] = [], n = d.media.length, videos = d.media.filter((m) => m.kind === "video"), secs = videos[0]?.duration ?? null;
   for (const a of chosen) {
-    const f = d.formats[a.id] ?? "", name = names[a.platform_code] ?? a.platform_code;
-    if (d.media.length === 0 && NEEDS_MEDIA.includes(a.platform_code)) out.push(`${name} no publica solo texto: agrega ${VIDEO_ONLY.includes(f) ? "un video" : "una imagen o un video"}.`);
-    else if (VIDEO_ONLY.includes(f) && !d.media.some((m) => m.kind === "video")) out.push(`El formato elegido en ${name} necesita un video.`);
-    else if (["carousel", "li_carousel"].includes(f) && d.media.length < 2) out.push(`El carrusel de ${name} necesita al menos dos archivos.`);
+    const p = a.platform_code, f = d.formats[a.id] ?? "", name = names[p] ?? p, say = (t: string) => out.push(`${name}: ${t}`);
+    if (NOT_YET.includes(f)) say("ese formato todavía no se puede enviar desde Plannio. Elige otro en el paso 2.");
+    else if (n === 0 && NEEDS_MEDIA.includes(p)) out.push(`${name} no publica solo texto: agrega ${VIDEO_ONLY.includes(f) ? "un video" : "una imagen o un video"}.`);
+    else if (VIDEO_ONLY.includes(f) && videos.length === 0) out.push(`El formato elegido en ${name} necesita un video.`);
+    else if (VIDEO_ONLY.includes(f) && n > 1) say("ese formato lleva un solo video, sin otros archivos.");
+    else if (f === "carousel" && n < 2) out.push(`El carrusel de ${name} necesita al menos dos archivos.`);
+    else if (f === "story" && n !== 1) say("una historia lleva una sola foto o video.");
+    else if (p === "instagram" && n > 10) say("admite hasta 10 archivos.");
+    else if (["facebook", "linkedin", "tiktok"].includes(p) && videos.length > 0 && n > 1) say("no mezcla un video con otros archivos en la misma publicación.");
+    else if (p === "google_business" && videos.length > 0) say("solo admite fotos.");
+    else if (p === "google_business" && !textFor(d, a.id).trim()) say("escribe el texto de la novedad.");
+    else if (secs !== null && ((f === "yt_short" && secs > 180) || (f === "story" && secs > 60) || (p === "facebook" && f === "reel" && (secs < 3 || secs > 90)) || (p === "instagram" && (secs < 3 || secs > 900)))) say(f === "yt_short" ? "un Short dura 3 minutos como máximo." : f === "story" ? "el video de una historia dura 60 segundos como máximo." : p === "facebook" ? "un reel dura entre 3 y 90 segundos." : "el video debe durar entre 3 segundos y 15 minutos.");
   }
   return out;
 }

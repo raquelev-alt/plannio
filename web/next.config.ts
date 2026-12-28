@@ -8,6 +8,8 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: "standalone",
+  // Los videos (hasta PLANNIO_MEDIA_MAX_MB) también pasan por aquí cuando no hay un proxy delante, como en desarrollo.
+  experimental: { proxyTimeout: 300_000, proxyClientMaxBodySize: "215mb" },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${api}/api/:path*` },
