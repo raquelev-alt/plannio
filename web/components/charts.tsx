@@ -88,3 +88,44 @@ export function Bars({ rows, empty = "Aún no hay datos para este periodo." }: {
   if (own.length === 0) return <p className="muted no-data">{empty}</p>;
   return <ul className="bars">{own.map((r) => <li key={r.key} title={num(r.value)}><span className="ba-n">{r.name}</span><b>{compact(r.value)}</b><span className="ba-t"><i style={{ width: `${Math.max(1, (r.value! / max) * 100)}%` }} /></span>{r.note && <small>{r.note}</small>}</li>)}</ul>;
 }
+
+/** Una sola serie por día o por semana: columnas para cantidades y línea para saldos (seguidores). Valor exacto al pasar el puntero y en la tabla. */
+export function Series({ rows, name, kind = "cols", format = num, height = 200, empty = "Aún no hay datos para este periodo." }: { rows: { day: string; value: number | null }[]; name: string; kind?: "cols" | "line"; format?: (v: number | null) => string; height?: number; empty?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(640);
+  const [at, setAt] = useState<number | null>(null);
+  const [table, setTable] = useState(false);
+  const own = rows.map((r) => r.value).filter((v): v is number => v !== null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e!.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [table, own.length]);
+  if (own.length === 0 || (kind === "cols" && own.every((v) => v === 0))) return <p className="muted no-data">{empty}</p>;
+  const left = 52, right = 8, top = 12, bottom = 26, n = rows.length;
+  // En una línea de saldo el eje no parte de cero (se vería plana): los extremos van rotulados.
+  const lo = kind === "line" ? Math.min(...own) : 0, hi = Math.max(...own), pad = kind === "line" ? Math.max(1, (hi - lo) * 0.15) : 0;
+  const steps = kind === "line" ? [lo - pad, (lo + hi) / 2, hi + pad] : ticks(Math.max(1, hi)), min = steps[0]!, max = steps[steps.length - 1]!;
+  const slot = (w - left - right) / n, x = (i: number) => left + slot * (i + 0.5), y = (v: number) => top + (1 - (v - min) / (max - min || 1)) * (height - top - bottom);
+  const bar = Math.min(28, Math.max(2, slot - 2)), every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((w - left) / 84)))), sel = at === null ? null : rows[at];
+  const move = (e: PointerEvent<SVGSVGElement>) => setAt(Math.min(n - 1, Math.max(0, Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - left) / slot))));
+  const key = (e: KeyboardEvent) => { const s = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (s) { e.preventDefault(); setAt((v) => Math.min(n - 1, Math.max(0, (v ?? (s > 0 ? -1 : n)) + s))); } if (e.key === "Escape") setAt(null); };
+  return (
+    <div className="ser">
+      <button type="button" className="btn small ghost ser-t" aria-expanded={table} onClick={() => setTable(!table)}>{table ? "Ver gráfico" : "Ver tabla"}</button>
+      {table ? <div className="table-wrap tr-table" tabIndex={0} role="region" aria-label={name}><table><thead><tr><th>Fecha</th><th className="r">{name}</th></tr></thead><tbody>{rows.map((r) => <tr key={r.day}><td>{short(r.day)}</td><td className="r num">{format(r.value)}</td></tr>)}</tbody></table></div> : (
+        <div className="tr-box" ref={box}>
+          <svg width={w} height={height} role="img" tabIndex={0} aria-label={`${name}. Usa las flechas para recorrerlo o abre la tabla.`} onPointerMove={move} onPointerLeave={() => setAt(null)} onKeyDown={key} onBlur={() => setAt(null)}>
+            {steps.map((s) => <g key={s}><line className="tr-grid" x1={left} x2={w - right} y1={y(s)} y2={y(s)} /><text x={left - 8} y={y(s) + 4} textAnchor="end">{compact(Math.round(s))}</text></g>)}
+            {rows.map((r, i) => (n - 1 - i) % every === 0 && <text key={r.day} x={x(i)} y={height - 6} textAnchor={i === n - 1 && n > 4 ? "end" : i === 0 && n > 4 ? "start" : "middle"}>{short(r.day)}</text>)}
+            {kind === "cols" ? rows.map((r, i) => r.value ? <path key={r.day} className={"ser-c" + (at === i ? " on" : "")} d={`M${x(i) - bar / 2} ${y(0)}V${Math.min(y(0), y(r.value) + Math.min(4, bar / 2))}q0 ${-Math.min(4, bar / 2)} ${Math.min(4, bar / 2)} ${-Math.min(4, bar / 2)}h${bar - 2 * Math.min(4, bar / 2)}q${Math.min(4, bar / 2)} 0 ${Math.min(4, bar / 2)} ${Math.min(4, bar / 2)}V${y(0)}Z`} /> : null)
+              : <><path className="tr-now" d={line(rows.map((r) => r.value), x, y)} />{rows.map((r, i) => r.value !== null && (n < 15 || at === i) && <circle key={r.day} cx={x(i)} cy={y(r.value)} r={4.5} />)}</>}
+          </svg>
+          {sel && <div className="tr-tip" role="status" style={x(at!) > w / 2 ? { right: w - x(at!) + 14 } : { left: x(at!) + 14 }}><b>{short(sel.day)}</b><span>{format(sel.value)}</span></div>}
+        </div>
+      )}
+    </div>
+  );
+}
