@@ -18,8 +18,8 @@ Generada por `scripts/generar-matriz.py` desde el backlog oficial. El detalle po
 | Estado | Historias | % |
 |---|---:|---:|
 | Probado | 31 | 18.7 % |
-| Implementado | 36 | 21.7 % |
-| En desarrollo | 47 | 28.3 % |
+| Implementado | 37 | 22.3 % |
+| En desarrollo | 46 | 27.7 % |
 | Bloqueado por empresa/API | 27 | 16.3 % |
 | Pendiente | 25 | 15.1 % |
 
@@ -30,7 +30,7 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 
 | Épica | Probado | Implementado | En desarrollo | Bloqueado por empresa/API | Pendiente | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| Fundaciones técnicas | 0 | 5 | 3 | 0 | 1 | 9 |
+| Fundaciones técnicas | 0 | 6 | 2 | 0 | 1 | 9 |
 | Acceso y cuentas | 3 | 2 | 1 | 0 | 0 | 6 |
 | Bienvenida guiada | 0 | 0 | 5 | 0 | 0 | 5 |
 | Usuarios, roles y permisos | 2 | 1 | 1 | 0 | 0 | 4 |
@@ -103,9 +103,10 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CAL-03** Accesibilidad WCAG 2.2 AA en todas las pantallas — axe-core sin violaciones serias o críticas en las pantallas probadas.
 - **CAL-04** Diseño adaptable a celular y tableta — 390, 768 y 1440 px.
 
-### Implementado (36)
+### Implementado (37)
 
-- **FUN-01** Crear el monorepositorio con API Laravel y aplicación Next.js — Monorepositorio api/ + web/. Docker Compose probado con PostgreSQL, Redis, MinIO, colas y web. La imagen oficial de la API no se pudo construir en el entorno de desarrollo (red bloqueada): se probó con una equivalente.
+- **FUN-01** Crear el monorepositorio con API Laravel y aplicación Next.js — Monorepositorio api/ + web/. Docker Compose probado con PostgreSQL, Redis, MinIO, colas y web. Las imágenes oficiales se construyen y prueban en GitHub.
+- **FUN-02** Integración continua con pruebas, análisis y accesibilidad — Servidor, base de datos, web, imágenes de Docker y navegador, en cada envío.
 - **FUN-03** Middleware de agencia (RLS) en cada petición y en cada job — 404 entre agencias y contexto obligatorio probados. La resolución por subdominio está implementada sin prueba automática.
 - **FUN-04** Autenticación de la API y sesión de la web — 5 intentos en 15 min probado. El regreso a la ruta pedida funciona pero no tiene prueba.
 - **FUN-05** Sistema de diseño en código (tokens y componentes base) — Tokens y componentes del prototipo v16. axe sin violaciones serias en las pantallas probadas.
@@ -142,9 +143,8 @@ Este es el único porcentaje que se puede afirmar con evidencia; no equivale a u
 - **CAL-01** Estados vacío, carga y error en cada módulo — Carga, vacío y error con «Reintentar» en todas las pantallas hechas.
 - **SEG-01** Auditoría de acciones de negocio
 
-### En desarrollo (47)
+### En desarrollo (46)
 
-- **FUN-02** Integración continua con pruebas, análisis y accesibilidad — Flujo de CI escrito; no se ha ejecutado en GitHub.
 - **FUN-07** Despliegue en VPS listo para migrar a la nube — Contenedores probados en local. Despliegue en VPS con dominio y certificado sin ejecutar.
 - **FUN-08** Correo transaccional multiagencia con Elastic Email — Proveedor de correo abstraído. Falta Elastic Email real, id de mensaje por agencia, rebotes y bajas.
 - **ACC-04** Registro de una agencia nueva en 3 pasos — Registro en 3 pasos funcionando. Faltan el RUC y la dirección (slug) elegidos por la persona, con sus mensajes.

@@ -19,8 +19,8 @@ E5 = "e2e/crecimiento"
 CR, CA = "CalendarioReglasTest", "CalendarioApiTest"
 # clave: (estado, API o servicio, pruebas, nota)
 S = {
- "FUN-01": (I, "GET /api/health; scripts/db-setup.sh; DemoSeeder", f"{AC}; pruebas SQL", "Monorepositorio api/ + web/. Docker Compose probado con PostgreSQL, Redis, MinIO, colas y web. La imagen oficial de la API no se pudo construir en el entorno de desarrollo (red bloqueada): se probó con una equivalente."),
- "FUN-02": (D, ".github/workflows/ci.yml", "", "Flujo de CI escrito; no se ha ejecutado en GitHub."),
+ "FUN-01": (I, "GET /api/health; scripts/db-setup.sh; DemoSeeder", f"{AC}; pruebas SQL", "Monorepositorio api/ + web/. Docker Compose probado con PostgreSQL, Redis, MinIO, colas y web. Las imágenes oficiales se construyen y prueban en GitHub."),
+ "FUN-02": (I, ".github/workflows/ci.yml", "", "Servidor, base de datos, web, imágenes de Docker y navegador, en cada envío."),
  "FUN-03": (I, "middleware «tenant» (SetTenant) + TenantContext", f"{AI}; pruebas_aislamiento.sql", "404 entre agencias y contexto obligatorio probados. La resolución por subdominio está implementada sin prueba automática."),
  "FUN-04": (I, "POST /api/auth/login (Sanctum SPA); throttle login", f"{AC}; {E2}", "5 intentos en 15 min probado. El regreso a la ruta pedida funciona pero no tiene prueba."),
  "FUN-05": (I, "web/app/prototipo.css + components/ui.tsx", f"{E2}; {E1} (axe)", "Tokens y componentes del prototipo v16. axe sin violaciones serias en las pantallas probadas."),

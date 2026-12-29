@@ -81,7 +81,7 @@ docker compose exec api php artisan db:seed      # solo en demo, con PLANNIO_DEM
 
 La base se prepara sola: `db-setup` crea lo que falta y no borra nada, también sobre una base con datos. **Para actualizar una instalación:** compara tu `.env` con `.env.example` y repite `docker compose up -d --build`.
 
-Probado el 28 de diciembre de 2026 con PostgreSQL 17, Redis 8, MinIO, Mailpit, colas con Horizon y el programador. La imagen de la API (`api/Dockerfile`) no se pudo construir en el entorno de desarrollo porque su red bloquea los paquetes de Alpine: se usó una imagen equivalente. Si esa construcción falla en tu equipo, el error estará en la línea `apk add`.
+Probado el 28 de diciembre de 2026 con PostgreSQL 17, Redis 8, MinIO, Mailpit, colas con Horizon y el programador. GitHub construye las imágenes oficiales y repite esta prueba en cada envío (trabajo «docker» de `.github/workflows/ci.yml`).
 
 ## Entrar
 

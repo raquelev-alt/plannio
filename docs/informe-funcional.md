@@ -137,7 +137,7 @@ Si tu `.env` ya existe, compáralo con el nuevo `.env.example`. En una variable 
 | Análisis de código y compilación | Sin errores |
 | Docker: PostgreSQL, Redis, MinIO, correo local, colas, programador, API y web | Activos; páginas y planes responden 200 |
 
-En la corrida completa de escritorio falló una prueba, la de arrastrar en el calendario: la tapaban tarjetas de corridas anteriores. La corregí y pasó seis veces seguidas. La imagen de la API para Docker se probó con una equivalente, porque la red de mi entorno bloquea los paquetes de la oficial.
+En la corrida completa de escritorio falló una prueba, la de arrastrar en el calendario: la tapaban tarjetas de corridas anteriores. La corregí y pasó seis veces seguidas. El 29 de diciembre GitHub construyó las imágenes oficiales, levantó Plannio con Docker Compose y pasó allí las pruebas del servidor y las del navegador en computadora.
 
 ## 7. Verificadas con servicios reales
 
@@ -156,10 +156,9 @@ Las seis redes, el envío real de publicaciones, la lectura de métricas, la Ban
 
 ## 10. Lo que no quedó resuelto
 
-- **Los cambios no están en GitHub.** La cuenta conectada solo puede leer el repositorio.
 - **No implementado:** mensajes directos, comentarios de LinkedIn y TikTok, Canva, carrusel en PDF de LinkedIn, ofertas y eventos de Google Business, reportes programados y su diseñador, pasarela de pagos y comprobantes, y logo y dominio propio de cada agencia.
 - **Consola:** faltan blog, SEO, chatbot, secuencias, plantillas, boletines, mensajería y el editor visual de páginas. Se quitaron del menú.
-- **Sin ejecutar:** la construcción de la imagen oficial de la API, la integración continua en GitHub y el despliegue en un servidor.
+- **Sin ejecutar:** el despliegue en un servidor con dominio y certificado.
 
 ## 11. Porcentaje por módulo
 
