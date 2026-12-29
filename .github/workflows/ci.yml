@@ -1,5 +1,5 @@
 # FUN-02 · Integración continua: lint, análisis estático, pruebas (API con PostgreSQL real), pruebas SQL, build y E2E con axe.
-# No se ha ejecutado todavía en GitHub: validar en el primer push.
+# El trabajo «docker» construye las imágenes oficiales y prueba Plannio como lo levanta docker compose.
 name: ci
 on: [push, pull_request]
 env:
@@ -17,10 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        with: { php-version: "8.4", extensions: "pdo_pgsql, sodium, intl, redis, pcntl", coverage: none }
+        with: { php-version: "8.4", extensions: "pdo_pgsql, sodium, intl, redis, pcntl, zip", coverage: none }
       - run: bash scripts/db-setup.sh plannio_ci --tests          # esquema + pruebas SQL de aislamiento, ampliación y acceso
       - run: bash scripts/db-setup.sh plannio_test
-      - run: composer install --no-interaction --prefer-dist
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - run: cp .env.example .env && composer install --no-interaction --prefer-dist
         working-directory: api
       - run: composer lint && composer stan && composer test:kit && composer test
         working-directory: api
@@ -32,4 +33,37 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci && npm run lint && npm run typecheck && npm run build
         working-directory: web
-  # Las pruebas E2E (npm run test:e2e) necesitan API + web + datos demo levantados: ver README, sección «Pruebas».
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar .env con claves de un solo uso
+        run: |
+          cp .env.example .env
+          pon() { sed -i "s|^$1=.*|$1=$2|" .env; }
+          pon APP_KEY "base64:$(openssl rand -base64 32)"
+          pon PLANNIO_TOKEN_KEY "$(openssl rand -base64 32)"
+          for k in POSTGRES_PASSWORD PLANNIO_DB_API_PASSWORD PLANNIO_DB_CONSOLE_PASSWORD S3_ACCESS_KEY S3_SECRET_KEY; do pon $k "$(openssl rand -hex 16)"; done
+          CLAVE="Demo-$(openssl rand -hex 8)"
+          echo "::add-mask::$CLAVE"
+          pon PLANNIO_DEMO_ACCOUNTS_ENABLED true
+          pon PLANNIO_DEMO_PASSWORD "$CLAVE"
+          echo "PLANNIO_DEMO_PASSWORD=$CLAVE" >> "$GITHUB_ENV"
+      - run: docker compose --profile dev up -d --build --wait --wait-timeout 240 api horizon scheduler web nginx caddy mailpit
+      - run: docker compose --profile dev ps -a
+      - run: docker compose run --rm storage-setup
+      - run: docker compose exec -T api php artisan db:seed --force
+      - name: Páginas y planes
+        run: |
+          for u in / /precios /ingresar /api/health; do curl -fsS -o /dev/null -w "$u %{http_code}\n" "http://localhost:8080$u"; done
+          for n in 99 299 599; do curl -fsS http://localhost:8080/precios | grep -q "[>"]$n[<"]" || { echo "Falta el precio $n"; exit 1; }; done
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npx playwright test --project=escritorio-1440 --trace off
+        working-directory: web
+        env: { E2E_BASE_URL: "http://localhost:8080" }
+      - if: failure()
+        run: docker compose --profile dev logs --tail 80 api horizon web nginx caddy db-setup storage-setup
