@@ -10,6 +10,6 @@ type P = { id: string; slug: string; title: string; kind: string; status: string
 export default function Paginas() {
   return <ConsoleList<P, { data: P[] }> path="/console/pages" title="Páginas" text="Páginas del sitio hechas con bloques. Solo las publicadas son visibles." emptyText="Aún no hay páginas creadas."
     pick={(d) => d.data} head={["Página", "Dirección", "Estado", "Menú", "Pie", "Versión", "Actualizada"]}
-    before={() => <p className="notice">El editor visual de bloques (prototipo v16, pantalla 57) aún no está en esta versión; las páginas se crean por la API de la consola (POST /api/console/pages).</p>}
+    before={() => <p className="notice">Aquí ves las páginas del sitio y su estado. El editor visual para crearlas todavía no está disponible.</p>}
     row={(p) => <tr key={p.id}><td><b>{p.title}</b></td><td className="num">/p/{p.slug}</td><td><Pill status={p.status === "published" ? "active" : "draft"} label={p.status === "published" ? "Publicada" : "Borrador"} /></td><td>{p.in_menu ? "Sí" : "No"}</td><td>{p.in_footer ? "Sí" : "No"}</td><td className="num">{p.version}</td><td className="num">{dateTime(p.updated_at)}</td></tr>} />;
 }

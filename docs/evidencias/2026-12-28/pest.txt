@@ -1,0 +1,255 @@
+PHPUnit 12.4.0 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.11
+Configuration: /w/api/phpunit.xml
+
+....................................
+   PASS  Tests\Feature\AccesoTest
+  ✓ it ACC-01 rechaza un correo mal escrito con «Escribe un correo váli… 0.34s  
+  ✓ it ACC-01 responde el mismo mensaje genérico exista o no el correo   0.31s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('admi… 0.08s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('clie… 0.06s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('supe… 0.05s  
+  ✓ it ACC-01 lleva a cada persona a su inicio según su rol with ('tecn… 0.06s  
+  ✓ it ACC-01 no distingue mayúsculas en el correo y nunca devuelve la…  0.06s  
+  ✓ it ACC-01 pide elegir agencia cuando la persona pertenece a varias…  0.27s  
+  ✓ it FUN-04 tras 5 intentos fallidos responde «Demasiados intentos, e… 1.81s  
+  ✓ it FUN-04 ingresar bien varias veces no bloquea la cuenta, y el avi… 0.65s  
+  ✓ it FUN-01 la API responde en /api/health                             0.08s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.23s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.34s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.11s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.19s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.14s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.05s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.07s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.05s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.13s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.12s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.07s  
+  ✓ it las doce cuentas demo entran con la contraseña documentada y tie… 0.07s  
+  ✓ it guarda las contraseñas demo solo como huella, nunca en texto pla… 0.13s  
+  ✓ it la base rechaza guardar una contraseña sin huella                 0.06s  
+  ✓ it el seeder demo se bloquea en producción y con la bandera apagada  0.01s  
+  ✓ it con las cuentas demo apagadas nadie entra con ellas               0.02s  
+  ✓ it TRA-BAS-05 el revisor existe sin contraseña y no entra con la co… 0.31s  
+  ✓ it datos_prueba.sql sigue intacto: usuarios, roles y marcas origina… 0.04s  
+  ✓ it ACC-02 con verificación en dos pasos pide el código y acepta uno… 0.48s  
+  ✓ it ACC-03 restablece la contraseña con un enlace de un solo uso y c… 0.44s  
+  ✓ it ACC-04 registra una agencia en prueba con su dueño y no revela c… 0.28s  
+  ✓ it ACC-05 una invitación da el rol y solo las marcas indicadas, y s… 0.30s  
+  ✓ it ACC-06 lista las sesiones abiertas sin exponer su identificador…  0.25s  
+  ✓ it registra los eventos de seguridad sin guardar el correo ni la co… 0.83s  
+  ✓ it ACC-01 quien ya no pertenece a ninguna agencia llega a una panta… 0.38s  
+........
+   PASS  Tests\Feature\AislamientoTest
+  ✓ it una agencia no ve ni toca marcas, publicaciones, tareas ni perso… 1.92s  
+  ✓ it no acepta una agencia ajena aunque se fuerce en la sesión         0.35s  
+  ✓ it sin agencia elegida la API se niega a responder                   0.23s  
+  ✓ it la conexión de la API respeta RLS: sin contexto no hay filas y c… 0.48s  
+  ✓ it el contexto de agencia no se filtra de una operación a la siguie… 0.31s  
+  ✓ it una agencia suspendida deja de operar                             0.29s  
+  ✓ it SEG-01 la auditoría es de solo inserción y queda en la agencia c… 0.32s  
+  ✓ it las búsquedas tratan la entrada como texto, no como SQL           0.24s  
+....
+   PASS  Tests\Feature\BandejaYAlertasTest
+  ✓ it INB-01 trae comentarios de Facebook con sus respuestas, no los d… 0.46s  
+  ✓ it INB-01 si la red rechaza la respuesta no se guarda, y sin permis… 1.05s  
+  ✓ it INB-01 lee comentarios de YouTube y reseñas de Google Business,…  0.47s  
+  ✓ it ALE-01 abre alertas solo con cuentas reales, no las repite, las…  0.31s  
+...............  63 / 208 ( 30%)
+......
+   PASS  Tests\Feature\CalendarioApiTest
+  ✓ it PUB-04 filtra por marca, cliente, red, campaña y estado           0.36s  
+  ✓ it PUB-04 la lista trae miniatura y las acciones permitidas para ca… 1.08s  
+  ✓ it PUB-04 los borradores sin fecha se piden aparte del rango         0.61s  
+  ✓ it PUB-05 el detalle trae historial con autores, resultados y opcio… 0.58s  
+  ✓ it PUB-01 el botón de Google solo se acepta en Google Business y co… 0.53s  
+  ✓ it PUB-01 el botón de Google solo se acepta en Google Business y co… 0.19s  
+  ✓ it PUB-01 el botón de Google solo se acepta en Google Business y co… 0.27s  
+  ✓ it PUB-05 el recordatorio llega por correo al cliente aprobador, un… 0.85s  
+  ✓ it PUB-04 trae las fechas comerciales del rango y las que están por… 0.52s  
+  ✓ it PUB-04 las campañas se limitan a la marca y a la agencia          0.17s  
+  ✓ it PUB-01 el mejor horario sale de la actividad de la audiencia de…  0.11s  
+  ✓ it PUB-01 adaptar con IA devuelve un texto por red dentro de su lím… 0.14s  
+  ✓ it PUB-01 repetir cada semana crea la siguiente publicación y se de… 1.33s  
+  ✓ it PUB-04 mover una publicación que se repite mueve también la seri… 0.58s  
+  ✓ it PUB-01 la repetición mensual del día 31 usa el último día del me… 0.03s  
+  ✓ it EQP-04 la vista previa del CSV valida cada fila                   0.58s  
+  ✓ it EQP-04 importa solo las filas válidas y se puede deshacer         0.95s  
+  ✓ it EQP-04 el archivo enlazado se guarda en la biblioteca y nunca se… 0.28s  
+  ✓ it SEG-02 otra agencia no ve ni cambia nada del calendario           0.56s  
+  ✓ it PUB-04 las miniaturas no gastan el límite de peticiones de la ap… 0.45s  
+  ✓ it CAL-01 al superar el límite de peticiones el mensaje está en esp… 0.33s  
+..................
+   PASS  Tests\Feature\CalendarioReglasTest
+  ✓ it APR-01 editar un borrador ya aprobado sin fecha anula la aprobac… 0.71s  
+  ✓ it APR-01 quien no aprueba contenido no puede quitar la aprobación…  0.73s  
+  ✓ it PUB-07 si la base falla después de publicar, no se publica dos v… 0.88s  
+  ✓ it PUB-07 no publica contenido de agencias suspendidas ni de marcas… 0.51s  
+  ✓ it PUB-07 una publicación vencida hace más de un día no sale sola a… 0.40s  
+  ✓ it PUB-07 el tope diario de la red espera a que se renueve el cupo…  0.67s  
+  ✓ it PUB-07 Horizon atiende la cola de publicación en producción, sta… 0.03s  
+  ✓ it PUB-04 mover conserva la hora propia de cada red                  0.46s  
+  ✓ it PUB-04 mover avisa a quien estaba editando la versión anterior    0.39s  
+  ✓ it PUB-06 deshacer una cancelación o eliminación devuelve la aproba… 0.40s  
+  ✓ it PUB-06 deshacer una cancelación o eliminación devuelve la aproba… 1.18s  
+  ✓ it PUB-06 deshacer cuando la fecha ya pasó la deja como borrador     0.37s  
+  ✓ it PUB-06 solo quien puede eliminar deshace una eliminación          0.21s  
+  ✓ it PUB-06 duplicar crea un borrador 7 días después con el texto por… 0.25s  
+  ✓ it EQP-05 copiar a otra marca conserva fecha y texto y avisa qué re… 0.79s  
+  ✓ it PUB-07 una publicación fallida se puede editar y volver a progra… 0.39s  
+  ✓ it PUB-03 no se programa TikTok sin sus opciones obligatorias        0.35s  
+  ✓ it PUB-01 editar una publicación programada la mantiene en la cola…  0.32s  
+...........
+   PASS  Tests\Feature\ConexionesTest
+  ✓ it CON-01 conexión oficial: dirección de la red, state, código, ele… 1.02s  
+  ✓ it CON-01 sin las credenciales de la aplicación dice qué falta y no… 1.00s  
+  ✓ it CON-01 un error de la red al autorizar se muestra y no deja nada… 0.23s  
+  ✓ it CON-02 el cliente conecta desde un enlace seguro, solo las redes… 0.30s  
+  ✓ it PUB-01 enviada no es publicada: solo la confirmación de la red l… 0.59s  
+  ✓ it PUB-01 si la red rechaza el archivo queda en error con su motivo  0.38s  
+  ✓ it PUB-07 un acceso revocado detiene los reintentos y pide reconect… 0.21s  
+  ✓ it CON-01 TikTok, LinkedIn y Google arman su dirección oficial de a… 0.07s  
+  ✓ it CON-01 TikTok, LinkedIn y Google arman su dirección oficial de a… 0.12s  
+  ✓ it CON-01 TikTok, LinkedIn y Google arman su dirección oficial de a… 0.08s  
+  ✓ it PUB-02 avisa antes de publicar si las fotos no se pueden descarg… 0.39s  
+............................ 126 / 208 ( 60%)
+...
+   PASS  Tests\Feature\ConsolaTest
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.38s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.09s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.06s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.08s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.05s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.15s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.05s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.13s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.18s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.21s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.30s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.09s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.09s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.04s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.08s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.09s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.07s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.10s  
+  ✓ it aplica la matriz de permisos de la consola por rol with dataset…  0.15s  
+  ✓ it los seis roles de plataforma obtienen resultados distintos entre… 0.03s  
+  ✓ it PLA-01 «Debe quedar al menos un Superadministrador»               0.16s  
+  ✓ it PLA-01 «Dado el rol Soporte, cuando llamo a la API de planes, en… 0.05s  
+  ✓ it el auditor lee todo y no puede cambiar nada                       0.07s  
+  ✓ it el personal de una agencia no entra a la consola, y el de la pla… 0.26s  
+  ✓ it el personal real (no demo) necesita verificación en dos pasos pa… 0.04s  
+  ✓ it OPE-02 suspender exige motivo, bloquea a la agencia y queda en l… 0.22s  
+  ✓ it PLA-02 cambiar un precio deja historial y los planes mantienen l… 0.14s  
+  ✓ it OPE-03 las credenciales entran cifradas, nunca vuelven a salir y… 0.17s  
+  ✓ it IA-01 la clave de la IA se guarda cifrada, se comprueba con el p… 0.09s  
+  ✓ it PLA-04 el contenido del sitio se versiona y los testimonios exig… 0.09s  
+  ✓ it PLA-06 responder una reclamación exige 20 caracteres y no se res… 0.07s  
+......
+   PASS  Tests\Feature\CrecimientoTest
+  ✓ it CRE-03 SmartLinks: crear, abrir, contar clics reales, editar y d… 0.80s  
+  ✓ it CRE-03 SmartLinks: solo destinos seguros, dirección única y acce… 0.48s  
+  ✓ it CRE-05 hashtags: frecuencia, combinaciones y resultados solo con… 0.26s  
+  ✓ it CRE-01 competidores: carga manual marcada como tal y datos ofici… 0.68s  
+  ✓ it ADS-01/02 crea en pausa, cambia el presupuesto y activa por la A… 0.41s  
+  ✓ it ADS-01 una cuenta de ejemplo o un plan de solo lectura no operan… 0.22s  
+.
+   PASS  Tests\Feature\DemoCalendarTest
+  ✓ PUB-04 los datos de ejemplo del calendario se agregan una sola vez…  0.24s  
+..........
+   PASS  Tests\Feature\IaTest
+  ✓ it IA-02 analiza con Claude, guarda la estructura acordada, el mode… 0.28s  
+  ✓ it IA-02 también analiza con OpenAI                                  0.16s  
+  ✓ it IA-02 los errores del proveedor se explican, no gastan cupo y no… 0.23s  
+  ✓ it IA-02 los errores del proveedor se explican, no gastan cupo y no… 0.22s  
+  ✓ it IA-02 los errores del proveedor se explican, no gastan cupo y no… 0.13s  
+  ✓ it IA-02 los errores del proveedor se explican, no gastan cupo y no… 0.17s  
+  ✓ it IA-02 los errores del proveedor se explican, no gastan cupo y no… 0.19s  
+  ✓ it IA-02 reintenta una falla pasajera del proveedor                  0.34s  
+  ✓ it IA-02 sin clave o sin métricas reales lo dice; los datos de ejem… 0.32s  
+  ✓ it IA-03 el trabajo va a la cola, respeta el límite propio de la ma… 0.20s  
+......
+   PASS  Tests\Feature\MediosTest
+  ✓ it MED-01 sube fotos y videos de verdad: tipo, medidas y duración s… 0.55s  
+  ✓ it MED-01 sube fotos y videos de verdad: tipo, medidas y duración s… 0.43s  
+  ✓ it MED-01 sube fotos y videos de verdad: tipo, medidas y duración s… 1.00s  
+  ✓ it MED-01 rechaza una imagen dañada y un archivo más grande que el…  0.10s  
+  ✓ it MED-01 la dirección temporal para las redes está firmada, vence…  0.25s  
+  ✓ it PUB-02 cada red revisa sus archivos antes de programar            0.13s  
+..........
+   PASS  Tests\Feature\ModulosTest
+  ✓ it INB-02 la bandeja muestra solo las conversaciones de las marcas…  0.21s  
+  ✓ it INB-02 filtra por estado, tipo, marca y texto, y cuenta las abie… 0.28s  
+  ✓ it INB-02 responder guarda el mensaje como DEMO, deja la conversaci… 0.15s  
+  ✓ it INB-02 sin conector real la respuesta se rechaza y no se guarda…  0.17s  
+  ✓ it INB-03 asigna la conversación a alguien de la agencia y le avisa… 0.28s  
+  ✓ it REP-01 el reporte suma solo las marcas de cada persona, compara…  0.32s  
+  ✓ it CRE-06 la campaña muestra su avance y se edita con permiso; otra… 0.39s  
+  ✓ it MED-02 la biblioteca dice en cuántas publicaciones se usa cada a… 0.13s  
+  ✓ it INB-02 los datos de ejemplo de la bandeja se agregan una sola ve… 0.05s  
+  ✓ it USR-02 la lista del equipo dice quién recibe los reportes de cad… 0.13s  
+............
+   PASS  Tests\Feature\PublicacionesTest
+  ✓ it APR-01/02 flujo completo: borrador → aprobación → cambios → apro… 0.36s  
+  ✓ it PUB-01 publicar en modo de prueba queda marcado como DEMO y nunc… 0.16s  
+  ✓ it PUB-07 un error temporal entra a la cola con reintentos de 1, 3,… 0.20s  
+  ✓ it PUB-03 TikTok exige privacidad y consentimiento, y no admite con… 0.20s  
+  ✓ it PUB-04/06 mover, cancelar y deshacer; y la edición simultánea no… 0.31s  
+  ✓ it EQP-05 duplica a otras marcas como borrador y usa solo las cuent… 0.16s  
+  ✓ it CON-01 conectar en modo de prueba guarda los tokens cifrados y l… 0.23s  
+  ✓ it EQP-01 tareas: crear, mover entre columnas y contador de las mía… 0.11s  
+  ✓ it MED-01 la biblioteca acepta solo imágenes y video reales y limit… 0.14s  
+  ✓ it REP-03 el análisis con IA de prueba respeta la cuota de 4 por ma… 0.29s  
+  ✓ it CRM-01 el outbox reintenta a 1, 3, 9, 27 y 81 minutos y falla al… 0.01s  
+  ✓ it producción no arranca con conectores de prueba, IA de prueba ni…  0.01s  
+............... 189 / 208 ( 90%)
+..........
+   PASS  Tests\Feature\RolesAgenciaTest
+  ✓ it aplica la matriz de permisos por rol with dataset "ver equipo"    0.26s  
+  ✓ it aplica la matriz de permisos por rol with dataset "ver roles y p… 0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "plan y factur… 0.24s  
+  ✓ it aplica la matriz de permisos por rol with dataset "configuración… 0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "auditoría"     0.15s  
+  ✓ it aplica la matriz de permisos por rol with dataset "crear marca"   0.11s  
+  ✓ it aplica la matriz de permisos por rol with dataset "empresas clie… 0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "ver marcas"    0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "métricas de l… 0.18s  
+  ✓ it aplica la matriz de permisos por rol with dataset "crear publica… 0.20s  
+  ✓ it aplica la matriz de permisos por rol with dataset "cola de reint… 0.22s  
+  ✓ it aplica la matriz de permisos por rol with dataset "tablero de ta… 0.24s  
+  ✓ it aplica la matriz de permisos por rol with dataset "análisis con…  0.26s  
+  ✓ it aplica la matriz de permisos por rol with dataset "accesos por v… 0.13s  
+  ✓ it aplica la matriz de permisos por rol with dataset "iniciar conex… 0.14s  
+  ✓ it aplica la matriz de permisos por rol with dataset "enviar enlace… 0.21s  
+  ✓ it aplica la matriz de permisos por rol with dataset "invitar perso… 0.12s  
+  ✓ it aplica la matriz de permisos por rol with dataset "reglas de ale… 0.13s  
+  ✓ it la matriz distingue a los seis roles entre sí                     0.02s  
+  ✓ it APR-01 solo el cliente aprobador de la marca aprueba; el lector…  0.26s  
+  ✓ it el permiso del rol no basta: también hace falta acceso a la marc… 0.33s  
+  ✓ it el nivel de acceso importa: con acceso «view» no se crea conteni… 0.16s  
+  ✓ it POR-01 el cliente solo ve sus marcas y nunca los borradores inte… 0.42s  
+  ✓ it USR-02 solo el dueño invita o cambia a otro dueño y la agencia c… 0.23s  
+  ✓ it FAC-02 respeta los límites del plan (marcas y usuarios)           0.25s  
+.........                                             208 / 208 (100%)
+   PASS  Tests\Feature\SitioPublicoTest
+  ✓ it WEB-11 el sitio publica los tres planes con los precios definido… 0.28s  
+  ✓ it WEB-05 una solicitud guarda el consentimiento y deja un evento p… 0.19s  
+  ✓ it WEB-15 el Libro de Reclamaciones asigna correlativo por año sin…  0.10s  
+  ✓ it MKT-02 la agenda ofrece horarios reales y no permite reservar do… 1.41s  
+  ✓ it CMS-12 el chatbot solo responde con contenido aprobado y no inve… 0.05s  
+  ✓ it MKT-06 el boletín usa doble confirmación y guarda la prueba del…  0.05s  
+  ✓ it WEB-13/14 documentos legales versionados (borradores marcados) y… 0.04s  
+  ✓ it CMS-02 una página con bloques solo es pública cuando está public… 0.06s  
+  ✓ it las respuestas llevan cabeceras de seguridad, CORS restringido y… 0.06s  
+
+  Tests:    208 passed (1734 assertions)
+  Duration: 62.36s
+
+
+
+Time: 01:02.304, Memory: 74.50 MB
+
+OK (208 tests, 1734 assertions)

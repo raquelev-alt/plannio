@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## Sin publicar · 28 dic 2026 · Funciones reales
+
+### Agregado
+- **Conexiones** con la autorización oficial de Meta, Google, TikTok y LinkedIn, elección de cuentas, renovación, revocación, seis estados y enlace para que conecte el cliente.
+- **Publicación real** por API, con las etapas programada, enviada y confirmada, enlace a la red, intentos y errores.
+- **Análisis con IA** con Claude u OpenAI, en cola, solo con métricas reales, historial, consumo y límites por plan y por marca.
+- **Fotos y videos**: JPG, PNG, WEBP, MP4, MOV y WEBM, con progreso, miniatura, duración y reproductor.
+- **SmartLinks, Hashtags, Competidores, Meta Ads y Google Ads**.
+- **Bandeja** con comentarios de Facebook, Instagram y YouTube y reseñas de Google Business, y **alertas** automáticas.
+- **Consola, Integraciones**: carga y verificación de credenciales.
+
+### Cambiado
+- Los planes se leen del servidor en cada visita. Contratar deja una solicitud: ya no se muestra un pago simulado.
+- Los conectores y la IA falsos quedan solo para las pruebas automáticas.
+- El límite de ingresos cuenta solo los intentos fallidos.
+
+### Corregido
+- «No pudimos cargar los planes», subida de videos grandes, visitas de los SmartLinks, inicio del rol técnico, cuenta sin agencia, ícono del sitio y prueba de salud de Docker.
+
 ## Sin publicar · 26 dic 2026 · Dirección visual en toda la plataforma
 
 ### Agregado

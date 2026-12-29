@@ -109,3 +109,15 @@ it('IA-03 el trabajo va a la cola, respeta el límite propio de la marca y cierr
     as_($a, 'analyst')->getJson("/api/brands/$b/analyses")->assertJsonPath('data.0.status', 'failed')->assertJsonPath('data.0.error_code', 'interrupted')->assertJsonPath('quota.used', 0);
     expect(AnalysisService::cost('anthropic', 'claude-opus-5-6', 1_000_000, 0))->toBe(4.0);
 });
+
+it('FUN-01 una nota escrita junto a una variable vacía no cuenta como clave', function () {
+    foreach (['.env.example', 'api/.env.example', 'web/.env.example'] as $f) {
+        expect(file_get_contents(base_path('../'.$f)))->not->toMatch('/^[A-Z_0-9]+=[ \t]+#/m');
+    }
+    $_SERVER['ANTHROPIC_API_KEY'] = $_ENV['ANTHROPIC_API_KEY'] = '# https://platform.claude.com';
+    try {
+        expect((require config_path('plannio.php'))['ai']['keys']['anthropic'])->toBeNull();
+    } finally {
+        unset($_SERVER['ANTHROPIC_API_KEY'], $_ENV['ANTHROPIC_API_KEY']);
+    }
+});

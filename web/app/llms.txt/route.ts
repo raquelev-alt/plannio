@@ -2,7 +2,7 @@ import { getSite } from "@/lib/site-server";
 
 // CMS-05 · llms.txt: resumen del sitio para asistentes de IA, generado solo con datos publicados (planes y preguntas frecuentes).
 export async function GET() {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   const site = await getSite();
   const lines = ["# Plannio", "", "> " + (site?.seo?.default_description ?? "Gestor de redes sociales para agencias en Perú."), "", "## Páginas", `- [Inicio](${base}/)`, `- [Precios](${base}/precios)`, `- [Libro de Reclamaciones](${base}/libro-de-reclamaciones)`, ""];
   if (site?.plans.length) {

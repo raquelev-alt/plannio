@@ -27,10 +27,10 @@ Plannio es un SaaS para agencias de marketing (similar a Metricool): gestiona re
 - **Tablas de solo inserción** (`audit_events`, `connection_events`, `publish_attempts`, `report_deliveries`, `ad_actions`, `ai_text_generations`, `flow_step_runs`, `consent_log`, `newsletter_sends`, `mail_events`, `wa_messages`, `sms_messages`, `crm_inbound_events`, `smartlink_events`, `ai_messages`, `legal_acceptances`, `plan_price_history`, `site_content_versions`, `cookie_consents`, `flow_versions`): nunca UPDATE ni DELETE.
 - **Secretos cifrados** con `TokenVault`; nunca en registros ni respuestas de la API.
 - **IA sobre datos**: la IA solo consulta mediante funciones de lectura controladas que respetan RLS y `brand_members`; nunca SQL libre.
-- **Conectores**: todo el sistema habla con `PlatformConnector`; nunca llames a una red directamente desde un controlador o una pantalla. En desarrollo usa `FakeConnector` (`PLANNIO_FORCE_FAKE_CONNECTORS=true`) e IA falsa (`PLANNIO_AI_FAKE=true`).
+- **Conectores**: todo el sistema habla con `PlatformConnector`; nunca llames a una red directamente desde un controlador o una pantalla. `FakeConnector` y la IA falsa solo se usan en `APP_ENV=testing`: en cualquier otro entorno, si falta una clave se explica (`NotConfiguredException`) y nunca se simula. Una publicación es «Publicada» solo cuando la red lo confirma (`ConfirmPublicationJob`). Las cuentas de ejemplo se reconocen con `DataOrigin`.
 - **Autorización** en la API con policies (permiso del rol + acceso a la marca en `brand_members`). Ocultar botones en la web no reemplaza esto.
 - **Concurrencia**: `brands` y `content_items` usan `lock_version`.
-- **Cambios de esquema**: si una historia necesita tablas nuevas, agrégalas con `tenant_id`, RLS, `UNIQUE (tenant_id, id)` y claves compuestas, y amplía `pruebas_aislamiento.sql` o `pruebas_ampliacion.sql`.
+- **Cambios de esquema**: `schema.sql` no se toca; lo nuevo va en `schema_integraciones.sql`, solo aditivo e idempotente. Si una historia necesita tablas nuevas, agrégalas con `tenant_id`, RLS, `UNIQUE (tenant_id, id)` y claves compuestas, y amplía `pruebas_aislamiento.sql` o `pruebas_ampliacion.sql`.
 
 ## Interfaz
 - Todo en español de Perú. Formatos es-PE: `12,345.6`, `S/ 1,250.00`, `12 nov 2026`, horas en la zona de la marca (por defecto `America/Lima`); en la base, UTC.

@@ -4,7 +4,7 @@ import { getPublic } from "@/lib/site-server";
 
 // CMS-04 · Mapa del sitio automático: páginas fijas + páginas con bloques publicadas e indexables.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   const data = await getPublic<{ pages: { slug: string; updated_at: string; seo: string }[] }>("sitemap");
   const pages = (data?.pages ?? []).filter((p) => { try { return JSON.parse(p.seo ?? "{}").indexable !== false; } catch { return true; } });
   return [

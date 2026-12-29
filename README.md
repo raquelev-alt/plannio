@@ -74,13 +74,14 @@ npm run dev
 ## Con contenedores (VPS o staging)
 
 ```bash
-cp .env.example .env            # completa claves, dominios y contraseñas
-docker compose up -d --build
-docker compose --profile setup run --rm db-setup
-docker compose exec api php artisan db:seed      # solo en demo o staging, con PLANNIO_DEMO_ACCOUNTS_ENABLED=true
+cp .env.example .env            # completa las claves y contraseñas vacías; con lo demás tal cual abre en http://localhost:8080
+docker compose --profile dev up -d --build       # «dev» agrega Mailpit y MinIO; en producción quita el perfil si usas S3 y correo propios
+docker compose exec api php artisan db:seed      # solo en demo, con PLANNIO_DEMO_ACCOUNTS_ENABLED=true y PLANNIO_DEMO_PASSWORD
 ```
 
-Los contenedores usan PHP 8.4, PostgreSQL 17 y Redis 8. **No se arrancaron ni probaron en esta entrega** (no había Docker): valídalos en el primer despliegue.
+La base se prepara sola: `db-setup` crea lo que falta y no borra nada, también sobre una base con datos. **Para actualizar una instalación:** compara tu `.env` con `.env.example` y repite `docker compose up -d --build`.
+
+Probado el 28 de diciembre de 2026 con PostgreSQL 17, Redis 8, MinIO, Mailpit, colas con Horizon y el programador. La imagen de la API (`api/Dockerfile`) no se pudo construir en el entorno de desarrollo porque su red bloquea los paquetes de Alpine: se usó una imagen equivalente. Si esa construcción falla en tu equipo, el error estará en la línea `apk add`.
 
 ## Entrar
 
@@ -117,16 +118,18 @@ Los resultados de la última corrida están en `docs/evidencias/`.
 - La API se conecta como `plannio_api` (hereda de `plannio_app`, sin `BYPASSRLS`) y fija `app.tenant_id` en cada petición y cada job; sin agencia, no responde. La consola y el sitio público usan `plannio_console` (hereda de `plannio_platform`).
 - Tokens y secretos cifrados con `TokenVault` (`PLANNIO_TOKEN_KEY`); nunca salen en respuestas ni registros. Producción no arranca con conectores de prueba, IA de prueba ni cuentas demo.
 
-## Modo de prueba (DEMO)
+## Integraciones y cuentas de ejemplo
 
-`PLANNIO_FORCE_FAKE_CONNECTORS=true` y `PLANNIO_AI_FAKE=true` hacen que redes e IA usen datos de prueba. La interfaz lo marca siempre con la etiqueta **DEMO** y una publicación simulada nunca se muestra como real. **Ninguna red está integrada con su API real todavía**: faltan credenciales corporativas y trámites aprobados (`docs/matriz-tramites.csv`).
+Las redes y la IA llaman a las API oficiales. Si falta una clave, la pantalla dice cuál y no inventa resultados. Qué registrar y dónde: [`docs/guia-de-credenciales.md`](docs/guia-de-credenciales.md).
+
+La agencia demo trae cuentas y cifras **de ejemplo**, siempre rotuladas. No publican, no se responden y no generan alertas. Los conectores falsos solo existen para las pruebas automáticas (`APP_ENV=testing`). Ninguna integración se ha verificado todavía contra el proveedor real.
 
 ## Configuración por entorno
 
 | | Local | Staging de demostración | Producción |
 |---|---|---|---|
 | `APP_ENV` | `local` | `staging` | `production` |
-| Conectores e IA de prueba | sí | sí | **no** (la API no arranca) |
+| Conectores e IA de prueba | no (solo `testing`) | no | **no** (la API no arranca) |
 | Cuentas demo | sí | sí, si se desea | **no** (la API no arranca) |
 | Correo | registro o Mailpit | Mailpit o SMTP real | Elastic Email por SMTP (u otro proveedor) |
 | Archivos | disco local o MinIO | MinIO | S3 compatible (por decidir) |

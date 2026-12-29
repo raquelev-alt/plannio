@@ -92,12 +92,12 @@ check('3 usados → queda 1', $q->remaining(3) === 1 && $q->canRun(3));
 check('4 usados → no puede', !$q->canRun(4));
 check('análisis automático del reporte no cuenta', $q->canRun(4, countsToQuota: false));
 check('se renueva el 1 del mes siguiente', $q->renewsOn(new DateTimeImmutable('2026-10-31 22:00'))->format('Y-m-d') === '2026-11-01');
-$ai = (new FakeAiProvider())->analyze(['reach_change_pct' => 12.5, 'top_post' => 'Reel V60'], 'Café Tunki', 'octubre');
-check('IA de prueba devuelve análisis con tokens', str_contains($ai->summary, 'subió 12.5') && $ai->inputTokens > 0 && count($ai->recommendations) === 2);
+$ai = (new FakeAiProvider())->analyze(['indicadores' => [['clave' => 'reach', 'valor' => 1250]]], 'Café Tunki', 'octubre');
+check('IA de prueba devuelve análisis con tokens', str_contains($ai->summary, 'Café Tunki') && $ai->inputTokens > 0 && $ai->relevantMetrics[0]['key'] === 'reach' && count($ai->recommendations) === 1);
 
 echo "Conectores\n";
 $reg = new ConnectorRegistry(forceFake: false);
-check('modo prueba → conector falso', $reg->for('instagram', ['use_fake_connector' => true]) instanceof FakeConnector);
+check('una marca de prueba guardada en la base nunca reemplaza al conector oficial', $reg->for('instagram', ['use_fake_connector' => true]) instanceof App\Integrations\Platforms\MetaConnector);
 check('modo real → conector de Meta', $reg->for('instagram', ['use_fake_connector' => false]) instanceof App\Integrations\Platforms\MetaConnector);
 check('.env fuerza datos de prueba', (new ConnectorRegistry(true))->for('ga4', ['use_fake_connector' => false]) instanceof FakeConnector);
 $fake = new FakeConnector('instagram');
@@ -120,7 +120,7 @@ check('Google: URL con offline, consentimiento y dominio provisional', str_start
 check('Meta sin versión de API → «falta configurar»', throws(fn () => $reg->for('facebook', ['use_fake_connector' => false, 'client_id' => '1', 'redirect_uri' => 'x'])->authorizationUrl('s', []), NotConfiguredException::class));
 $meta = $reg->for('facebook', ['use_fake_connector' => false, 'client_id' => '1', 'redirect_uri' => 'https://x', 'api_version' => 'vNN.0']);
 check('Meta con versión → URL con permisos separados por coma', str_contains($meta->authorizationUrl('s', ['a', 'b']), 'vNN.0/dialog/oauth') && str_contains($meta->authorizationUrl('s', ['a', 'b']), 'scope=a%2Cb'));
-check('Meta real aún no implementado → mensaje claro', throws(fn () => $meta->listAccounts($t), NotConfiguredException::class));
+check('una red que Plannio no conecta → mensaje claro', throws(fn () => $reg->for('red_inexistente', []), NotConfiguredException::class));
 $canva = new CanvaConnector('canva', ['client_id' => 'c', 'redirect_uri' => 'https://x']);
 check('Canva exige PKCE', throws(fn () => $canva->authorizationUrl('s', []), LogicException::class) && str_contains($canva->withPkce('chal')->authorizationUrl('s', []), 'code_challenge_method=S256'));
 
