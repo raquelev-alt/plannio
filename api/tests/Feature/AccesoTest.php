@@ -25,6 +25,7 @@ it('ACC-01 lleva a cada persona a su inicio según su rol', function (string $em
     ['admin@demo.plannio.test', '/app/resumen'],
     ['cliente.aprobador@demo.plannio.test', '/portal'],
     ['superadmin@demo.plannio.test', '/consola/agencias'],
+    ['tecnico@demo.plannio.test', '/consola/integraciones'],
 ]);
 
 it('ACC-01 no distingue mayúsculas en el correo y nunca devuelve la huella', function () {
@@ -220,4 +221,10 @@ it('registra los eventos de seguridad sin guardar el correo ni la contraseña', 
     $row = DB::connection('platform')->selectOne("SELECT * FROM security_events WHERE email_hash = ? AND event = 'login_failed'", [hash('sha256', $email)]);
     expect($row)->not->toBeNull()->and(json_encode($row))->not->toContain($email)->not->toContain('secreto-que-no-debe-guardarse');
     expect(fn () => DB::connection('platform')->update('UPDATE security_events SET event = \'login_ok\' WHERE id = ?', [$row->id]))->toThrow(Illuminate\Database\QueryException::class);
+});
+
+it('ACC-01 quien ya no pertenece a ninguna agencia llega a una pantalla que lo explica', function () {
+    $a = agency();
+    DB::connection('platform')->update("UPDATE memberships SET status = 'disabled' WHERE id = ?", [$a['memberships']['designer']]);
+    as_($a, 'designer')->getJson('/api/me')->assertOk()->assertJsonPath('home', '/elegir-agencia')->assertJsonPath('agencies', []);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { AuthFrame } from "@/components/auth-frame";
 import { SessionGate, useSession, type Me } from "@/components/session";
@@ -13,6 +14,14 @@ function Chooser() {
     try { const r = await api<Me>("/auth/select-agency", { body: { tenant_id: tenant } }); window.location.assign(r.home); }
     catch (e) { setError(e instanceof ApiError ? e.message : "Ocurrió un error."); }
   }
+  if (me.agencies.length === 0) return (
+    <AuthFrame title="Tu cuenta no tiene una agencia activa" text="Puede que te hayan quitado el acceso o que la invitación venciera. Pide a quien administra tu agencia que te invite otra vez.">
+      <div className="stack">
+        <Link className="btn primary block" href="/registro">Crear mi propia agencia</Link>
+        <button className="btn block" onClick={() => { void api("/auth/logout", { method: "POST" }).finally(() => window.location.assign("/ingresar")); }}>Salir</button>
+      </div>
+    </AuthFrame>
+  );
   return (
     <AuthFrame title="Elige una agencia" text="Tu cuenta pertenece a varias agencias. Puedes cambiar de agencia cuando quieras.">
       <div className="stack">

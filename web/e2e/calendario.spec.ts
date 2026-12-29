@@ -109,19 +109,24 @@ test("PUB-04 en el celular el mes completo cabe en pantalla y al tocar un día s
 });
 
 test("PUB-04 arrastrar una tarjeta la reprograma sin recargar, y «Deshacer» la devuelve", async ({ page }) => {
-  await open(page, "disenador", "/app/calendario?vista=mes&fecha=" + day(20));
+  const from = [20, 21, 22, 23, 24, 25, 26].find((n) => new Date(day(n) + "T12:00:00Z").getUTCDay() === 2)!;   // martes: el día siguiente está en la misma fila
+  await open(page, "administrador", "/app/calendario?vista=mes&fecha=" + day(from));
   const title = name("Arrastre");
-  await seed(page, title, day(20));
+  const id = await seed(page, title, day(from));
   await page.reload();
   await settle(page);
   await page.evaluate(() => { (window as never as { same: boolean }).same = true; });
-  await cell(page, day(21)).scrollIntoViewIfNeeded();
-  await card(page, title).dragTo(cell(page, day(21)));
+  await cell(page, day(from + 1)).scrollIntoViewIfNeeded();
+  await card(page, title).dragTo(cell(page, day(from + 1)));
   await expect(page.getByText(/^Reprogramada para el/)).toBeVisible();
-  await expect(cell(page, day(21)).locator(".pcard").filter({ hasText: title })).toContainText("15:00");
+  await expect(cell(page, day(from + 1)).locator(".pcard").filter({ hasText: title })).toContainText("15:00");
   await page.getByRole("button", { name: "Deshacer" }).click();
-  await expect(cell(page, day(20)).locator(".pcard").filter({ hasText: title })).toBeVisible();
+  await expect(cell(page, day(from)).locator(".pcard").filter({ hasText: title })).toBeVisible();
   expect(await page.evaluate(() => (window as never as { same?: boolean }).same)).toBe(true);
+  await page.evaluate(async (id) => {                            // no deja tarjetas que tapen a las de la próxima corrida
+    const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "");
+    await fetch("/api/content/" + id, { method: "DELETE", headers: { Accept: "application/json", "X-XSRF-TOKEN": token } });
+  }, id);
 });
 
 test("PUB-05 el panel lateral muestra todo y permite enviar a aprobación, reprogramar, duplicar, copiar, cancelar y eliminar @adaptable", async ({ page }) => {

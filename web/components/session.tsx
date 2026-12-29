@@ -71,7 +71,7 @@ export function SessionGate({ zone, children }: { zone: "agency" | "client" | "s
 
   if ((zone === "agency" || zone === "client") && !me.current) {
     if (me.agencies.length > 1) { router.replace("/elegir-agencia"); return null; }
-    return <div className="err-page"><NoPermission /><a className="btn" href={me.staff ? "/consola/agencias" : "/"}>Ir al inicio</a></div>;
+    return <div className="err-page"><NoPermission /><a className="btn" href={me.home ?? "/"}>Ir al inicio</a></div>;
   }
   const wrong = (zone === "agency" && me.current?.audience !== "agency") || (zone === "client" && me.current?.audience !== "client") || (zone === "staff" && !me.staff);
   if (wrong) {

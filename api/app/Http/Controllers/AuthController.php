@@ -394,7 +394,7 @@ final class AuthController extends Controller
             'current' => $current,
             'staff' => $staff === null ? null : ['role' => $staff->role, 'permissions' => $staff->permissions],
             'home' => $current !== null ? ($current['audience'] === 'client' ? '/portal' : '/app/resumen')
-                : ($staff !== null ? '/consola/agencias' : (count($memberships) > 1 ? '/elegir-agencia' : '/sin-acceso')),
+                : ($staff !== null ? self::consoleHome($staff) : '/elegir-agencia'),
             'demo' => ['connectors' => (bool) config('plannio.force_fake_connectors'), 'ai' => (bool) config('plannio.ai.fake'),
                 'payments' => config('plannio.payments.mode') === 'demo', 'accounts' => self::demoEnabled()],
         ];
@@ -416,5 +416,17 @@ final class AuthController extends Controller
         $raw = trim((string) $raw, '{}');
 
         return $raw === '' ? [] : array_map(fn ($s) => trim($s, '"'), explode(',', $raw));
+    }
+
+    /** Primera sección de la consola que el rol puede ver: el técnico, por ejemplo, no ve las agencias. */
+    private static function consoleHome(Staff $staff): string
+    {
+        foreach (['agencies.view' => 'agencias', 'integrations.view' => 'integraciones', 'leads.view' => 'solicitudes', 'site.view' => 'sitio', 'audit.view' => 'auditoria'] as $permission => $page) {
+            if ($staff->can($permission)) {
+                return '/consola/'.$page;
+            }
+        }
+
+        return '/consola/agencias';
     }
 }
