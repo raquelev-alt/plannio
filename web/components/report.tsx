@@ -40,7 +40,7 @@ export function ReportView({ portal }: { portal?: boolean }) {
           return (
             <>
               <div className="rp-cover"><h2>Resultados de {who}</h2><p>Del {day(d.from)} al {day(d.to)}. Preparado por {me.current!.name}.</p></div>
-              {d.demo_data && <p className="notice warn"><DemoFlag>DEMO</DemoFlag><span>Estas cifras vienen del conector de prueba; no son datos reales de las redes.</span></p>}
+              {d.demo_data && <p className="notice"><DemoFlag>Cuentas de ejemplo</DemoFlag><span>Estas cifras incluyen cuentas de ejemplo. Se reemplazan por datos reales al conectar las redes de la marca.</span></p>}
               <div className="kpis">{METRICS.map(([k, t, ic]) => <Kpi key={k} label={t} icon={ic} value={d.totals[k]} change={d.totals[k + "_change"] ?? null} days={d.days} spark={pair(d.series, k, d.days).map((p) => p.now)} pressed={metric === k} onPick={() => setMetric(k)} />)}<Kpi label="Publicaciones" icon="send" value={d.published}><span className="faint">salieron en estos {d.days} días</span></Kpi></div>
               <div className="grid cols-3">
                 <Panel span title={`${name} por día`}><Trend rows={d.series} code={metric} days={d.days} label={name} height={300} /></Panel>

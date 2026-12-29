@@ -192,3 +192,15 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO plannio_app, plannio_platform;
 
 -- La consola comprueba las credenciales de cada proveedor: necesita leer (cifrado) lo mismo que la aplicación.
 GRANT EXECUTE ON FUNCTION integration_secrets(text) TO plannio_platform;
+
+-- ---------------------------------------------------------------------
+-- Bandeja: comentarios y reseñas reales de las redes
+-- ---------------------------------------------------------------------
+ALTER TABLE inbox_messages ADD COLUMN IF NOT EXISTS author_name text;                    -- otra persona que participa en la conversación
+ALTER TABLE inbox_threads  ADD COLUMN IF NOT EXISTS permalink   text;
+ALTER TABLE inbox_threads  ADD COLUMN IF NOT EXISTS network_reply_id   text;             -- última respuesta que la marca escribió directamente en la red
+ALTER TABLE inbox_threads  ADD COLUMN IF NOT EXISTS network_reply_body text;
+ALTER TABLE inbox_threads  ADD COLUMN IF NOT EXISTS network_reply_at   timestamptz;
+ALTER TABLE social_accounts ADD COLUMN IF NOT EXISTS inbox_synced_at   timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS inbox_messages_external ON inbox_messages (tenant_id, thread_id, external_id) WHERE external_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS alerts_one_open ON alerts (tenant_id, brand_id, kind, subject_id) NULLS NOT DISTINCT WHERE resolved_at IS NULL AND alert_rule_id IS NOT NULL;

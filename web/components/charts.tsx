@@ -22,7 +22,7 @@ const line = (vals: (number | null)[], x: (i: number) => number, y: (v: number) 
 };
 /** Tope del eje en un número redondo, con tres divisiones. */
 function ticks(max: number): number[] {
-  const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= raw) ?? p;
+  const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw || 1)), step = raw <= 1 ? 1 : [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= raw) ?? p;
   return [0, step, step * 2, step * 3];
 }
 const short = (day: string) => date(day + "T12:00:00-05:00").replace(/ \d{4}$/, "");

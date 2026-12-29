@@ -25,4 +25,14 @@ final class Notify
             }
         }
     }
+
+    /** Avisa al equipo que trabaja la marca: quienes la tienen asignada y quienes administran todas. */
+    public static function team(string $brandId, string $kind, string $title, ?string $body = null, ?string $link = null): void
+    {
+        foreach (DB::select("SELECT m.id FROM memberships m JOIN roles r ON r.id = m.role_id WHERE m.status = 'active' AND r.audience = 'agency'
+            AND (EXISTS (SELECT 1 FROM brand_members bm WHERE bm.membership_id = m.id AND bm.brand_id = ? AND bm.access IN ('manage','publish'))
+              OR EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = r.id AND rp.permission_code = 'brands.manage'))", [$brandId]) as $m) {
+            self::membership($m->id, $kind, $title, $body, $link);
+        }
+    }
 }

@@ -42,7 +42,7 @@ final class InsightController extends Controller
             $b->platforms = json_decode($b->platforms);
             $b->metrics = $this->totals($days, 'sa.brand_id = ?', [$b->id]);
         }
-        $alerts = DB::select("SELECT al.id, al.brand_id, b.name AS brand_name, al.kind, al.severity, al.title, al.detail, al.opened_at
+        $alerts = DB::select("SELECT al.id, al.brand_id, b.name AS brand_name, al.kind, al.severity, al.title, al.detail, al.opened_at, al.subject_type
             FROM alerts al JOIN brands b ON b.id = al.brand_id WHERE al.resolved_at IS NULL AND $wb ORDER BY al.opened_at DESC LIMIT 10", $ab);
 
         return response()->json(['days' => $days, 'todo' => $todo, 'totals' => $totals, 'series' => $this->series($days, $ws, $as), 'brands' => $brands, 'alerts' => $alerts,

@@ -5,7 +5,9 @@ use App\Jobs\DispatchCrmOutboxJob;
 use App\Publishing\Jobs\DispatchDuePublicationsJob;
 use App\Publishing\Jobs\GenerateRecurringContentJob;
 use App\Support\SecurityLog;
+use App\Sync\Jobs\EvaluateAlertsJob;
 use App\Sync\Jobs\SyncAllAccountsJob;
+use App\Sync\Jobs\SyncAllInboxesJob;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,8 @@ Schedule::job(new DispatchDuePublicationsJob)->everyMinute()->withoutOverlapping
 Schedule::job(new GenerateRecurringContentJob)->hourly()->withoutOverlapping();
 Schedule::job(new CheckTokenExpiryJob)->everySixHours()->withoutOverlapping();
 Schedule::job(new DispatchCrmOutboxJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new SyncAllInboxesJob)->everyFifteenMinutes()->withoutOverlapping();
+Schedule::job(new EvaluateAlertsJob)->hourly()->withoutOverlapping();
 Schedule::job(new SyncAllAccountsJob)->everyFourHours()->withoutOverlapping();
 
 // Restablece las contraseñas de las cuentas demo (solo huella). Bloqueado en producción.

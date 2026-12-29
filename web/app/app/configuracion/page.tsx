@@ -8,9 +8,9 @@ import { api } from "@/lib/api";
 type Settings = {
   agency: { name: string; legal_name: string | null; tax_id: string | null; timezone: string; slug: string };
   branding: { display_name: string; primary_color: string | null; report_footer: string | null; custom_domain: string | null } | null;
-  alert_rules: { id: string; kind: string; threshold: string | null; is_active: boolean }[];
+  alert_rules: { id: string; kind: string; threshold: number | null; window_days: number; is_active: boolean }[];
 };
-const RULE: Record<string, string> = { reach_drop: "Caída del alcance (%)", cost_per_result_spike: "Subida del costo por resultado (%)", connection_expiring: "Conexión por vencer", keyword_waste: "Palabras clave que gastan sin convertir (S/)", post_outperform: "Publicación que supera el promedio (%)", commercial_date: "Fecha comercial próxima", sc_issue: "Problema en Search Console" };
+const RULE: Record<string, string> = { reach_drop: "Baja el alcance de una marca", cost_per_result_spike: "Sube el costo por resultado de una campaña", connection_expiring: "Una conexión vence o deja de funcionar", post_outperform: "Una publicación supera su promedio", commercial_date: "Se acerca una fecha comercial sin contenido" };
 
 const SECTIONS = [["agencia", "Datos de la agencia", "store"], ["marca-blanca", "Marca blanca", "globe"], ["alertas", "Reglas de alertas", "bell"]] as const;
 
@@ -58,9 +58,10 @@ export default function Configuracion() {
               </section>
               <section className="panel" id="alertas"><div className="panel-h"><div><h2>Reglas de alertas</h2><p>Qué situaciones quieres que Plannio te avise.</p></div></div>
                 <ul className="plain">{d.alert_rules.map((r) => (
-                  <li key={r.id}><label className="tgl"><input type="checkbox" checked={r.is_active} onChange={(e) => run(() => api("/settings/alert-rules/" + r.id, { method: "PUT", body: { is_active: e.target.checked, threshold: r.threshold } }).then(q.reload), "Regla actualizada")} /><i aria-hidden="true" /><span>{RULE[r.kind] ?? r.kind}</span></label>{r.threshold !== null && <b className="num">{Number(r.threshold)}</b>}</li>
+                  <li key={r.id}><label className="tgl"><input type="checkbox" checked={r.is_active} onChange={(e) => run(() => api("/settings/alert-rules/" + r.id, { method: "PUT", body: { is_active: e.target.checked, threshold: r.threshold } }).then(q.reload), "Regla actualizada")} /><i aria-hidden="true" /><span>{RULE[r.kind] ?? r.kind}<small className="faint" style={{ display: "block" }}>{r.kind === "commercial_date" || r.kind === "connection_expiring" ? `Con ${r.window_days} días de anticipación` : `Compara los últimos ${r.window_days} días`}</small></span></label>
+                    {r.threshold !== null && <span className="al-th"><input className="input" type="number" min={1} max={1000} aria-label={`Porcentaje para «${RULE[r.kind] ?? r.kind}»`} defaultValue={r.threshold} onBlur={(e) => { const v = Number(e.target.value); if (v > 0 && v !== r.threshold) void run(() => api("/settings/alert-rules/" + r.id, { method: "PUT", body: { is_active: r.is_active, threshold: v } }).then(q.reload), "Regla actualizada"); }} />%</span>}</li>
                 ))}</ul>
-                <p className="fhint">Las alertas automáticas se generan cuando la sincronización de métricas esté activa (pendiente).</p>
+                <p className="fhint">Plannio las revisa cada hora con los datos de tus cuentas reales y avisa al equipo de cada marca.</p>
               </section>
             </div>
           </div>

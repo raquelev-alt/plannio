@@ -37,12 +37,12 @@ test.describe("Acceso", () => {
 });
 
 test.describe("Agencia", () => {
-  test("MET-02 el resumen muestra pendientes, marcas y la marca DEMO de datos de prueba @adaptable", async ({ page }) => {
+  test("MET-02 el resumen muestra pendientes, marcas y avisa que hay cuentas de ejemplo @adaptable", async ({ page }) => {
     await login(page, "admin" + D);
     await settle(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Hola,");
     await expect(page.getByText("por aprobar del cliente")).toBeVisible();
-    await expect(page.getByText("DEMO · datos de prueba").filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText("Cuentas de ejemplo").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole("region", { name: "Marcas" })).toContainText("Café Tunki");
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);
@@ -210,7 +210,7 @@ test.describe("Consola de la plataforma", () => {
     expect(auditor).toEqual(seen.superadmin);
   });
 
-  test("OPE-01 y OPE-03 agencias con datos agregados e integraciones en modo DEMO, accesibles @adaptable", async ({ page }) => {
+  test("OPE-01 y OPE-03 agencias con datos agregados e estado real de las integraciones, accesibles @adaptable", async ({ page }) => {
     await login(page, "superadmin" + D);
     await settle(page);
     await expect(page.getByRole("heading", { name: "Agencias" })).toBeVisible();
@@ -225,7 +225,8 @@ test.describe("Consola de la plataforma", () => {
       await expectAccessible(page);
     }
     await page.goto("/consola/integraciones");
-    await expect(page.getByText("Conector de prueba").first()).toBeVisible();
+    await expect(page.getByText(/Falta|Sin configurar|Pendiente/).first()).toBeVisible();
+    await expect(page.getByText("Conector de prueba")).toHaveCount(0);
   });
 
   test("el personal de la plataforma no entra a la aplicación de una agencia", async ({ page }) => {

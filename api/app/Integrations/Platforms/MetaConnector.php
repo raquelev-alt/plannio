@@ -3,7 +3,9 @@
 namespace App\Integrations\Platforms;
 
 use App\Integrations\Contracts\AdsConnector;
+use App\Integrations\Contracts\InboxConnector;
 use App\Integrations\Data\ExternalAccount;
+use App\Integrations\Data\ExternalConversation;
 use App\Integrations\Data\ExternalPost;
 use App\Integrations\Data\MetricPoint;
 use App\Integrations\Data\OAuthTokens;
@@ -19,7 +21,7 @@ use App\Media\MediaFile;
 use Illuminate\Http\Client\Response;
 
 /** Facebook, Instagram (con inicio de sesión de Facebook) y Meta Ads comparten app y autorización. Graph API v26.0. */
-final class MetaConnector extends AbstractOAuthConnector implements AdsConnector
+final class MetaConnector extends AbstractOAuthConnector implements AdsConnector, InboxConnector
 {
     protected function label(): string
     {
@@ -438,6 +440,53 @@ final class MetaConnector extends AbstractOAuthConnector implements AdsConnector
     public function fetchPosts(OAuthTokens $tokens, string $externalAccountId, \DateTimeImmutable $since, array $accountMeta = []): array
     {
         return $this->platform === 'instagram' ? $this->instagramPosts($tokens, $externalAccountId, $since) : $this->facebookPosts($tokens, $externalAccountId, $since);
+    }
+
+    // ---------------------------------------------------------------- Bandeja
+
+    public function inboxScopes(): ?array
+    {
+        return ['facebook' => ['pages_read_user_content', 'pages_manage_engagement'], 'instagram' => ['instagram_manage_comments']][$this->platform] ?? null;
+    }
+
+    /** Comentarios de las 25 publicaciones más recientes, con sus respuestas. */
+    public function conversations(OAuthTokens $tokens, string $accountId, array $meta = []): array
+    {
+        $ig = $this->platform === 'instagram';
+        [$edge, $fields] = $ig
+            ? ['media', 'id,permalink,comments.limit(50){id,text,username,timestamp,from,replies.limit(50){id,text,username,timestamp,from}}']
+            : ['published_posts', 'id,permalink_url,comments.filter(toplevel).order(reverse_chronological).limit(50){id,message,from,created_time,permalink_url,comments.limit(50){id,message,from,created_time}}'];
+        $r = $this->send(fn () => $this->http($tokens->accessToken)->get($this->graph("$accountId/$edge"), ['fields' => $fields, 'limit' => 25]));
+        $out = [];
+        foreach ($r->json('data') ?? [] as $post) {
+            foreach ($post['comments']['data'] ?? [] as $c) {
+                $in = [];
+                $mine = null;
+                $replies = $c[$ig ? 'replies' : 'comments']['data'] ?? [];
+                foreach ([$c, ...$replies] as $m) {
+                    $body = trim((string) ($m[$ig ? 'text' : 'message'] ?? ''));
+                    $at = new \DateTimeImmutable((string) $m[$ig ? 'timestamp' : 'created_time']);
+                    if ((string) ($m['from']['id'] ?? '') === $accountId) {
+                        $mine = $mine === null || $at > $mine['at'] ? ['id' => (string) $m['id'], 'body' => $body, 'at' => $at] : $mine;
+                    } elseif ($body !== '') {
+                        $in[] = ['id' => (string) $m['id'], 'body' => $body, 'at' => $at, 'author' => $m['from']['name'] ?? $m['from']['username'] ?? $m['username'] ?? null];
+                    }
+                }
+                if ($in !== [] && $in[0]['id'] === (string) $c['id']) {       // lo que inicia la propia marca no es una conversación por atender
+                    usort($in, fn ($a, $b) => $a['at'] <=> $b['at']);
+                    $out[] = new ExternalConversation((string) $c['id'], 'comment', $in[0]['author'] !== null && $ig ? '@'.$in[0]['author'] : $in[0]['author'], $in, $mine, null, $c['permalink_url'] ?? $post['permalink_url'] ?? $post['permalink'] ?? null);
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    public function reply(OAuthTokens $tokens, string $accountId, string $conversationId, string $text): ?string
+    {
+        $edge = $this->platform === 'instagram' ? 'replies' : 'comments';
+
+        return (string) $this->send(fn () => $this->http($tokens->accessToken)->asForm()->post($this->graph("$conversationId/$edge"), ['message' => $text]), true)->json('id') ?: null;
     }
 
     /** @return list<ExternalPost> */

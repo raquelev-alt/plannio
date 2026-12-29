@@ -21,7 +21,7 @@ function meta_ok(array $extra = []): void
     Http::fake($extra + [
         'graph.facebook.com/v26.0/oauth/access_token' => Http::sequence()->push(['access_token' => 'corto', 'expires_in' => 3600])->push(['access_token' => 'largo-persona', 'expires_in' => 5184000]),
         'graph.facebook.com/v26.0/me/permissions' => Http::response(['data' => [['permission' => 'pages_show_list', 'status' => 'granted'], ['permission' => 'instagram_basic', 'status' => 'granted'],
-            ['permission' => 'instagram_manage_insights', 'status' => 'granted'], ['permission' => 'instagram_content_publish', 'status' => 'declined'], ['permission' => 'pages_manage_posts', 'status' => 'granted'],
+            ['permission' => 'instagram_manage_insights', 'status' => 'granted'], ['permission' => 'instagram_manage_comments', 'status' => 'granted'], ['permission' => 'instagram_content_publish', 'status' => 'declined'], ['permission' => 'pages_manage_posts', 'status' => 'granted'],
             ['permission' => 'pages_read_engagement', 'status' => 'granted'], ['permission' => 'read_insights', 'status' => 'granted']]]),
         'graph.facebook.com/v26.0/me/accounts*' => Http::response(['data' => [
             ['id' => '111', 'name' => 'Café Uno', 'access_token' => 'pagina-111', 'tasks' => ['CREATE_CONTENT'], 'instagram_business_account' => ['id' => '999', 'username' => 'cafeuno', 'name' => 'Café Uno']],

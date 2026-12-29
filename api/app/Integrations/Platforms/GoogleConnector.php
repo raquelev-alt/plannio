@@ -3,7 +3,9 @@
 namespace App\Integrations\Platforms;
 
 use App\Integrations\Contracts\AdsConnector;
+use App\Integrations\Contracts\InboxConnector;
 use App\Integrations\Data\ExternalAccount;
+use App\Integrations\Data\ExternalConversation;
 use App\Integrations\Data\ExternalPost;
 use App\Integrations\Data\MetricPoint;
 use App\Integrations\Data\OAuthTokens;
@@ -16,7 +18,7 @@ use App\Integrations\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 
 /** YouTube, Google Business Profile, Google Ads y GA4 usan el mismo OAuth de Google. */
-final class GoogleConnector extends AbstractOAuthConnector implements AdsConnector
+final class GoogleConnector extends AbstractOAuthConnector implements AdsConnector, InboxConnector
 {
     private const TOKEN = 'https://oauth2.googleapis.com/token';
 
@@ -305,6 +307,78 @@ final class GoogleConnector extends AbstractOAuthConnector implements AdsConnect
         }
 
         return $out;
+    }
+
+    // ---------------------------------------------------------------- Bandeja
+
+    public function inboxScopes(): ?array
+    {
+        return ['youtube' => ['https://www.googleapis.com/auth/youtube.force-ssl'], 'google_business' => ['https://www.googleapis.com/auth/business.manage']][$this->platform] ?? null;
+    }
+
+    public function conversations(OAuthTokens $tokens, string $accountId, array $meta = []): array
+    {
+        return $this->platform === 'youtube' ? $this->videoComments($tokens, $accountId) : $this->reviews($tokens, $accountId);
+    }
+
+    /** @return list<ExternalConversation> */
+    private function videoComments(OAuthTokens $t, string $channel): array
+    {
+        $r = $this->send(fn () => $this->http($t->accessToken)->get(self::YT.'commentThreads', ['part' => 'snippet,replies', 'allThreadsRelatedToChannelId' => $channel, 'order' => 'time', 'maxResults' => 100, 'textFormat' => 'plainText']));
+        $out = [];
+        foreach ($r->json('items') ?? [] as $th) {
+            $top = $th['snippet']['topLevelComment'];
+            $in = [];
+            $mine = null;
+            foreach ([$top, ...($th['replies']['comments'] ?? [])] as $c) {
+                $s = $c['snippet'];
+                $at = new \DateTimeImmutable((string) $s['publishedAt']);
+                $body = (string) ($s['textOriginal'] ?? $s['textDisplay'] ?? '');
+                if (($s['authorChannelId']['value'] ?? null) === $channel) {
+                    $mine = $mine === null || $at > $mine['at'] ? ['id' => (string) $c['id'], 'body' => $body, 'at' => $at] : $mine;
+                } else {
+                    $in[] = ['id' => (string) $c['id'], 'body' => $body, 'at' => $at, 'author' => $s['authorDisplayName'] ?? null];
+                }
+            }
+            if ($in !== [] && ($top['snippet']['authorChannelId']['value'] ?? null) !== $channel) {
+                usort($in, fn ($a, $b) => $a['at'] <=> $b['at']);
+                $video = $th['snippet']['videoId'] ?? null;
+                $out[] = new ExternalConversation((string) $top['id'], 'comment', $in[0]['author'], $in, $mine, null, $video === null ? null : "https://www.youtube.com/watch?v=$video&lc={$top['id']}");
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<ExternalConversation> */
+    private function reviews(OAuthTokens $t, string $location): array
+    {
+        $r = $this->send(fn () => $this->http($t->accessToken)->get("https://mybusiness.googleapis.com/v4/$location/reviews", ['pageSize' => 50, 'orderBy' => 'updateTime desc']));
+        $out = [];
+        foreach ($r->json('reviews') ?? [] as $v) {
+            $stars = ['ONE' => 1, 'TWO' => 2, 'THREE' => 3, 'FOUR' => 4, 'FIVE' => 5][$v['starRating'] ?? ''] ?? null;
+            if ($stars === null) {
+                continue;
+            }
+            $name = $v['reviewer']['displayName'] ?? null;
+            $re = $v['reviewReply'] ?? null;
+            $out[] = new ExternalConversation((string) $v['name'], 'review', $name,
+                [['id' => (string) $v['reviewId'], 'body' => trim((string) ($v['comment'] ?? '')) ?: 'Dejó una calificación sin comentario.', 'at' => new \DateTimeImmutable((string) $v['createTime']), 'author' => $name]],
+                $re === null ? null : ['id' => 'respuesta:'.$v['reviewId'], 'body' => (string) $re['comment'], 'at' => new \DateTimeImmutable((string) ($re['updateTime'] ?? $v['updateTime']))], $stars);
+        }
+
+        return $out;
+    }
+
+    public function reply(OAuthTokens $tokens, string $accountId, string $conversationId, string $text): ?string
+    {
+        if ($this->platform === 'google_business') {
+            $this->send(fn () => $this->http($tokens->accessToken)->put("https://mybusiness.googleapis.com/v4/$conversationId/reply", ['comment' => $text]), true);
+
+            return 'respuesta:'.basename($conversationId);
+        }
+
+        return (string) $this->send(fn () => $this->http($tokens->accessToken)->post(self::YT.'comments?part=snippet', ['snippet' => ['parentId' => $conversationId, 'textOriginal' => $text]]), true)->json('id') ?: null;
     }
 
     // ---------------------------------------------------------------- Google Ads (desde septiembre de 2026 no usa token de desarrollador)

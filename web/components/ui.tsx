@@ -58,7 +58,7 @@ export function Plat({ code, small }: { code: string; small?: boolean }) {
 }
 
 /** Marca visible de modo de prueba: nada simulado se presenta como real. */
-export function DemoFlag({ children = "DEMO · datos de prueba" }: { children?: ReactNode }) {
+export function DemoFlag({ children = "Cuentas de ejemplo" }: { children?: ReactNode }) {
   return <span className="demo-flag">{children}</span>;
 }
 export function BlockedFlag({ children = "Bloqueado" }: { children?: ReactNode }) {

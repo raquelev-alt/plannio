@@ -22,52 +22,38 @@ test("MET-02 el resumen cambia de indicador y de periodo, y el gráfico se lee c
   await expectAccessible(page);
 });
 
-test("CON-01 conectar y desconectar una red pide confirmación y avisa que es DEMO", async ({ page }) => {
+test("CON-01 desconectar pide confirmación y cancelar no desconecta", async ({ page }) => {
   await login(page, "administrador" + D);
-  const brand = await page.evaluate(async () => (await (await fetch("/api/brands", { headers: { Accept: "application/json" } })).json()).data.find((b: { name: string }) => b.name === "Inmobiliaria Pachacámac").id);
+  const brand = await page.evaluate(async () => (await (await fetch("/api/brands", { headers: { Accept: "application/json" } })).json()).data.find((b: { name: string }) => b.name === "Café Tunki").id);
   await page.goto("/app/conexiones?marca=" + brand);
   await settle(page);
-  await page.getByRole("button", { name: "Conectar TikTok" }).click();
-  const ask = page.getByRole("dialog", { name: "Conectar TikTok" });
-  await expect(ask).toContainText("No se abrirá la red real");
+  const off = page.getByRole("button", { name: /^(Quitar|Desconectar) / });
+  const count = await off.count();
+  expect(count).toBeGreaterThan(0);
+  await off.first().click();
   await expectAccessible(page);
-  await ask.getByRole("button", { name: "Conectar cuentas de prueba" }).click();
-  const all = page.getByRole("button", { name: /^Desconectar .* de TikTok$/ }), off = all.first();
-  await expect(off).toBeVisible();
-  const count = await all.count();                               // el conector de prueba entrega dos cuentas
-  await off.click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Sí, desconectar" })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Volver" }).click();
-  await expect(off).toBeVisible();                               // cancelar no desconecta
-  for (let left = count; left > 0; left--) {
-    await off.click();
-    await page.getByRole("button", { name: "Sí, desconectar" }).click();
-    await expect(all).toHaveCount(left - 1);
-  }
-  await expect(page.getByRole("button", { name: "Conectar TikTok" })).toBeVisible();
+  await expect(off).toHaveCount(count);                          // las cuentas de ejemplo no se tocan: desconectar de verdad se prueba en la API
 });
 
-test("INB-02 e INB-03 abrir, asignar, responder en DEMO, cerrar y reabrir una conversación @adaptable", async ({ page }) => {
+test("INB-02 e INB-03 abrir, asignar, explicar por qué no se puede responder, cerrar y reabrir una conversación @adaptable", async ({ page }) => {
   await open(page, "analista", "/app/bandeja");
-  await page.getByRole("group", { name: "Estado" }).getByRole("button", { name: /^Cerradas/ }).click();
-  await settle(page);
   await page.getByRole("region", { name: "Conversaciones" }).getByRole("listitem").first().getByRole("button").click();
   const chat = page.getByRole("region", { name: "Conversación", exact: true });
   await expect(chat.getByRole("log")).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);
-  await chat.getByRole("button", { name: "Reabrir" }).click();
-  await expect(chat.getByText("no se envía a")).toBeVisible();
-  const text = name("Gracias por escribirnos");
-  await chat.getByLabel("Tu respuesta").fill(text);
-  await chat.getByRole("button", { name: "Responder" }).click();
-  await expect(chat.getByRole("log")).toContainText(text);
+  await expect(chat.getByText(/conversación de ejemplo/)).toBeVisible();   // no existe en la red: no se finge un envío
+  await expect(chat.getByLabel("Tu respuesta")).toBeDisabled();
   await chat.getByLabel("Asignar a").selectOption({ label: "Diego Diseñador" });
   await expect(page.getByText("Conversación asignada")).toBeVisible();
   await expect(chat.getByLabel("Asignar a")).toBeEnabled();
   await chat.getByLabel("Asignar a").selectOption({ label: "Sin asignar" });
   await expect(page.getByText("Conversación sin asignar")).toBeVisible();
   await chat.getByRole("button", { name: "Cerrar conversación" }).click();
-  await expect(chat.getByRole("button", { name: "Reabrir" })).toBeVisible();
+  await chat.getByRole("button", { name: "Reabrir" }).click();
+  await expect(chat.getByRole("button", { name: "Cerrar conversación" })).toBeVisible();
 });
 
 test("REP-01 y POR-02 agencia y cliente ven los resultados del periodo; el cliente solo su marca @adaptable", async ({ page, browser }) => {

@@ -92,6 +92,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('summary', [InsightController::class, 'summary']);
         Route::get('reports/overview', [InsightController::class, 'report']);
         Route::get('inbox', [InboxController::class, 'index']);
+        Route::put('alerts/{alert}/dismiss', [SettingsController::class, 'dismissAlert']);
+        Route::post('inbox/sync', [InboxController::class, 'sync']);
         Route::get('inbox/{thread}', [InboxController::class, 'show']);
         Route::put('inbox/{thread}', [InboxController::class, 'update']);
         Route::post('inbox/{thread}/reply', [InboxController::class, 'reply']);

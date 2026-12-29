@@ -7,7 +7,8 @@ import { BrandMark, Kpi, Panel, Period } from "@/components/kit";
 import { NextPosts } from "@/components/next-posts";
 import { PageHead } from "@/components/shell";
 import { useSession } from "@/components/session";
-import { Empty, Icon, Load, Plat, useApi } from "@/components/ui";
+import { DemoFlag, Empty, Icon, Load, Plat, useAction, useApi } from "@/components/ui";
+import { api } from "@/lib/api";
 import { compact } from "@/lib/format";
 import { Delta, type Summary } from "@/components/metrics";
 
@@ -21,6 +22,7 @@ export default function Resumen() {
   const [days, setDays] = useState(30);
   const [metric, setMetric] = useState<(typeof METRICS)[number][0]>("reach");
   const q = useApi<Summary>("/summary?days=" + days);
+  const { run } = useAction();
   const hoy = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Lima" }).format(new Date());
   return (
     <>
@@ -33,6 +35,7 @@ export default function Resumen() {
           const name = METRICS.find((m) => m[0] === metric)![1];
           return (
             <>
+              {d.demo_data && <p className="notice" style={{ marginBottom: 20 }}><DemoFlag>Cuentas de ejemplo</DemoFlag><span>Estas cifras incluyen cuentas de ejemplo. Se reemplazan por datos reales al conectar las redes de cada marca.</span></p>}
               <nav className="todo" aria-label="Pendientes de hoy">{todo.map(([k, t, ic, tone, href]) => { const n = d.todo[k]!; return <Link key={k} href={href} className={tone + (n === 0 ? " zero" : "")}><span className="ti-ic"><Icon name={n === 0 ? "check" : ic} size={19} /></span><b>{n}</b><small>{t}</small><Icon name="right" size={16} /></Link>; })}</nav>
               <div className="kpis">{METRICS.map(([k, t, ic]) => <Kpi key={k} label={t} icon={ic} value={d.totals[k]} change={d.totals[k + "_change"] ?? null} days={d.days} spark={pair(d.series, k, d.days).map((p) => p.now)} pressed={metric === k} onPick={() => setMetric(k)} />)}</div>
               <div className="grid cols-3">
@@ -57,7 +60,7 @@ export default function Resumen() {
                 </Panel>
                 <Panel title="Alertas">
                   {d.alerts.length === 0 ? <p className="muted">Sin alertas abiertas.</p> : d.alerts.map((a) => (
-                    <div className="alert" key={a.id}><span className="bar" style={{ background: TONE[a.severity] ?? "#F59E0B" }} /><div><p><b>{a.brand_name}:</b> {a.title}</p>{a.detail && <small>{a.detail}</small>}</div></div>
+                    <div className="alert" key={a.id}><span className="bar" style={{ background: TONE[a.severity] ?? "#F59E0B" }} /><div><p><b>{a.brand_name}:</b> {a.title}</p>{a.detail && <small>{a.detail}</small>}{can("alerts.manage") && <button className="linkish" onClick={() => void run(() => api(`/alerts/${a.id}/dismiss`, { method: "PUT" }).then(q.reload), "Alerta cerrada")}>Cerrar<span className="sr-only"> la alerta {a.title}</span></button>}</div></div>
                   ))}
                 </Panel>
               </div>

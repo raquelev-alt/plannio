@@ -19,13 +19,15 @@ final class IntegrationSettings
         'linkedin' => ['linkedin'],
     ];
 
-    /** Permisos que Plannio pide y para qué sirve cada uno. «publish» y «metrics» marcan cuáles son indispensables. */
+    /** Permisos que Plannio pide y para qué sirve cada uno. «publish», «metrics» e «inbox» marcan qué deja de funcionar sin él. */
     public const PERMISSIONS = [
         'facebook' => [
             'pages_show_list' => ['Ver la lista de páginas que administras', 'base'],
             'pages_read_engagement' => ['Leer tus publicaciones, comentarios y reacciones', 'metrics'],
             'read_insights' => ['Leer las estadísticas de la página', 'metrics'],
             'pages_manage_posts' => ['Crear publicaciones en tu página', 'publish'],
+            'pages_read_user_content' => ['Leer los comentarios de tu página', 'inbox'],
+            'pages_manage_engagement' => ['Responder comentarios como la página', 'inbox'],
             'business_management' => ['Ver páginas que pertenecen a un portafolio comercial', 'base'],
         ],
         'instagram' => [
@@ -34,6 +36,7 @@ final class IntegrationSettings
             'instagram_basic' => ['Leer el perfil y las publicaciones', 'base'],
             'instagram_manage_insights' => ['Leer las estadísticas de la cuenta', 'metrics'],
             'instagram_content_publish' => ['Publicar fotos, reels, carruseles e historias', 'publish'],
+            'instagram_manage_comments' => ['Leer y responder comentarios', 'inbox'],
             'business_management' => ['Ver cuentas que pertenecen a un portafolio comercial', 'base'],
         ],
         'meta_ads' => [
@@ -57,9 +60,10 @@ final class IntegrationSettings
             'https://www.googleapis.com/auth/youtube.readonly' => ['Ver tu canal y tus videos', 'base'],
             'https://www.googleapis.com/auth/yt-analytics.readonly' => ['Leer las estadísticas del canal', 'metrics'],
             'https://www.googleapis.com/auth/youtube.upload' => ['Subir videos a tu canal', 'publish'],
+            'https://www.googleapis.com/auth/youtube.force-ssl' => ['Leer y responder comentarios', 'inbox'],
         ],
         'google_business' => [
-            'https://www.googleapis.com/auth/business.manage' => ['Ver tus fichas, publicar novedades y leer sus resultados', 'publish'],
+            'https://www.googleapis.com/auth/business.manage' => ['Ver tus fichas, publicar novedades, responder reseñas y leer sus resultados', 'publish'],
         ],
         'google_ads' => [
             'https://www.googleapis.com/auth/adwords' => ['Leer y administrar tus campañas', 'publish'],

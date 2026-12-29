@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Agency;
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
 use App\Support\PlanLimits;
+use App\Sync\Jobs\EvaluateAlertsJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ final class SettingsController extends Controller
 
         return response()->json(['agency' => DB::selectOne('SELECT * FROM current_tenant_profile()'),
             'branding' => DB::selectOne('SELECT display_name, primary_color, report_footer, custom_domain, domain_verified_at, sender_email, sender_verified_at FROM tenant_branding LIMIT 1'),
-            'alert_rules' => DB::select('SELECT id, kind, threshold, window_days, channel, is_active FROM alert_rules WHERE brand_id IS NULL ORDER BY kind')]);
+            'alert_rules' => DB::select("SELECT id, kind, threshold::float AS threshold, window_days, is_active FROM alert_rules WHERE brand_id IS NULL AND kind IN ('".implode("','", EvaluateAlertsJob::KINDS)."') ORDER BY kind")]);
     }
 
     public function update(Request $request): JsonResponse
@@ -52,6 +53,18 @@ final class SettingsController extends Controller
         $d = $request->validate(['threshold' => ['nullable', 'numeric', 'min:0', 'max:100000'], 'is_active' => ['required', 'boolean']]);
         $n = DB::update('UPDATE alert_rules SET threshold = ?, is_active = ? WHERE id = ?', [$d['threshold'] ?? null, $d['is_active'] ? 'true' : 'false', self::uuidOr404($rule)]);
         abort_if($n === 0, 404, 'No encontramos esta regla.');
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Cierra una alerta: no vuelve a abrirse por el mismo motivo durante el periodo de la regla. */
+    public function dismissAlert(string $alert): JsonResponse
+    {
+        $this->need('alerts.manage');
+        $a = DB::selectOne('SELECT id, brand_id FROM alerts WHERE id = ? AND resolved_at IS NULL', [self::uuidOr404($alert)]);
+        abort_if($a === null, 404, 'Esta alerta ya está cerrada.');
+        $this->needBrand('alerts.manage', $a->brand_id);
+        DB::update('UPDATE alerts SET resolved_at = now(), dismissed_by = ? WHERE id = ?', [$this->access()->membershipId, $a->id]);
 
         return response()->json(['ok' => true]);
     }

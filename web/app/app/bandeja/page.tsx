@@ -13,9 +13,9 @@ import { useLive } from "@/lib/use-live";
 
 type Status = "open" | "pending" | "closed";
 type Kind = "comment" | "direct_message" | "review";
-type Row = { id: string; brand_name: string; brand_color: string | null; platform_code: string; account_name: string; kind: Kind; contact_name: string | null; status: Status; assigned_to: string | null; assigned_name: string | null; last_message_at: string; rating: number | null; last_body: string | null; last_direction: "in" | "out" | null };
-type Inbox = { data: Row[]; counts: Record<Status, number>; people: { id: string; name: string }[]; demo: boolean };
-type Thread = Row & { messages: { id: string; direction: "in" | "out"; body: string; created_at: string; author: string | null }[]; can_reply: boolean; demo: boolean };
+type Row = { id: string; brand_name: string; brand_color: string | null; platform_code: string; account_name: string; kind: Kind; contact_name: string | null; status: Status; assigned_to: string | null; assigned_name: string | null; last_message_at: string; permalink: string | null; network_reply_body: string | null; network_reply_at: string | null; rating: number | null; last_body: string | null; last_direction: "in" | "out" | null };
+type Inbox = { data: Row[]; counts: Record<Status, number>; people: { id: string; name: string }[]; demo: boolean; demo_data: boolean };
+type Thread = Row & { messages: { id: string; direction: "in" | "out"; body: string; created_at: string; author: string | null }[]; can_reply: boolean; demo: boolean; reply_blocker: string | null };
 const KIND: Record<Kind, [string, string]> = { comment: ["Comentario", "chat"], direct_message: ["Mensaje directo", "send"], review: ["Reseña", "star"] };
 const STATE: [Status, string][] = [["open", "Por responder"], ["pending", "Respondidas"], ["closed", "Cerradas"]];
 const when = (v: string) => (dayKey(v) === today() ? time(v) : date(v).replace(/ \d{4}$/, ""));
@@ -35,11 +35,13 @@ export default function Bandeja() {
   const setOpen = (id: string) => { setOpenId(id); window.history.replaceState(null, "", "/app/bandeja" + (id ? "?abrir=" + id : "")); };
   const path = brand ? "/inbox?" + new URLSearchParams({ status, ...(kind ? { kind } : {}), ...(brand !== "all" ? { brand_id: brand } : {}), ...(find ? { q: find } : {}) }) : null;
   const q = useLive<Inbox>(path);
+  const { run, busy } = useAction();
   const old = q.from !== path;                                   // mientras llega el filtro nuevo, lo anterior se ve atenuado y no se puede abrir
   if (!can("content.create")) return <NoPermission />;
   return (
     <>
-      <PageHead title="Bandeja de entrada" text="Comentarios, mensajes y reseñas de todas tus marcas.">{brands.length > 0 && <BrandSelect brands={brands} value={brand} onChange={choose} all />}</PageHead>
+      <PageHead title="Bandeja de entrada" text="Comentarios, mensajes y reseñas de todas tus marcas.">{brands.length > 0 && <BrandSelect brands={brands} value={brand} onChange={choose} all />}<button className="btn" disabled={busy} onClick={() => void run(() => api("/inbox/sync", { method: "POST" }).then(() => setTimeout(q.reload, 6000)), "Buscando mensajes nuevos")}><Icon name="refresh" size={16} />Actualizar</button></PageHead>
+      {q.data?.demo_data && <p className="notice"><DemoFlag>Cuentas de ejemplo</DemoFlag><span>Las conversaciones de ejemplo no existen en la red y no se pueden responder. Las reales llegan al conectar Facebook, Instagram, YouTube o Google Business.</span></p>}
       <div className={"ib" + (open ? " reading" : "")}>
         <section className="ib-list" aria-label="Conversaciones">
           <Tabs label="Estado" value={status} onChange={(s) => { setStatus(s); setOpen(""); }} items={STATE.map(([k, l]) => [k, l, q.data?.counts[k] ?? 0])} />
@@ -78,7 +80,7 @@ function Conversation({ id, people, onBack, onChange }: { id: string; people: In
   async function send(e: FormEvent) {
     e.preventDefault();
     setError(""); setSending(true);
-    try { await api(`/inbox/${id}/reply`, { body: { body: text.trim() } }); setText(""); q.reload(); onChange(); toast("Respuesta de prueba guardada (DEMO)"); }
+    try { await api(`/inbox/${id}/reply`, { body: { body: text.trim() } }); setText(""); q.reload(); onChange(); toast(q.data?.demo ? "Respuesta de prueba guardada (DEMO)" : "Respuesta publicada en la red"); }
     catch (err) { setError(err instanceof ApiError ? err.message : "No se pudo enviar."); }
     setSending(false);
   }
@@ -86,21 +88,22 @@ function Conversation({ id, people, onBack, onChange }: { id: string; people: In
   return (
     <>
       <header className="ib-h"><button className="iconbtn ib-back" onClick={onBack} aria-label="Volver a la lista"><Icon name="left" /></button>
-        <div className="grow"><h2>{t.contact_name ?? "Sin nombre"}</h2><p>{KIND[t.kind][0]} en {net}, para {t.brand_name}</p></div>
+        <div className="grow"><h2>{t.contact_name ?? "Sin nombre"}</h2><p>{KIND[t.kind][0]} en {net}, para {t.brand_name}{t.permalink && <>. <a href={t.permalink} target="_blank" rel="noopener noreferrer">Ver en la red</a></>}</p></div>
         {t.can_reply && <><label className="sr-only" htmlFor="ib-as">Asignar a</label><select className="select" id="ib-as" disabled={busy} value={t.assigned_to ?? ""} onChange={(e) => put({ assigned_to: e.target.value || null }, e.target.value ? "Conversación asignada" : "Conversación sin asignar")}><option value="">Sin asignar</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           {t.status === "closed" ? <button className="btn" disabled={busy} onClick={() => put({ status: "open" }, "Conversación reabierta")}>Reabrir</button> : <button className="btn" disabled={busy} onClick={() => put({ status: "closed" }, "Conversación cerrada")}><Icon name="check" size={16} />Cerrar conversación</button>}</>}
       </header>
       <div className="ib-log" ref={log} tabIndex={0} role="log" aria-label="Mensajes">
         {t.rating !== null && <div className="ib-rate"><Stars n={t.rating} /><b>{t.rating} de 5</b></div>}
         {t.messages.map((m, i) => { const d = dayKey(m.created_at), head = i === 0 || dayKey(t.messages[i - 1]!.created_at) !== d; return (
-          <div key={m.id} style={{ display: "contents" }}>{head && <span className="ib-day">{d === today() ? "Hoy" : dayLong(d)}</span>}<div className={"msg " + m.direction}><p>{m.body}</p><small>{m.direction === "out" && `${m.author ?? t.account_name}, `}{time(m.created_at)}</small></div></div>
+          <div key={m.id} style={{ display: "contents" }}>{head && <span className="ib-day">{d === today() ? "Hoy" : dayLong(d)}</span>}<div className={"msg " + m.direction}><p>{m.body}</p><small>{m.direction === "out" ? `${m.author ?? t.account_name}, ` : m.author && `${m.author}, `}{time(m.created_at)}</small></div></div>
         ); })}
+        {t.network_reply_body && t.network_reply_at && <div className="msg out"><p>{t.network_reply_body}</p><small>Respondido en {net}, {date(t.network_reply_at)}</small></div>}
       </div>
       {t.can_reply && t.status !== "closed" && (
         <form className="ib-reply" onSubmit={send}>
-          {t.demo ? <p><DemoFlag>DEMO</DemoFlag><span>Tu respuesta queda guardada aquí, pero no se envía a {net}. El envío real necesita el permiso de mensajes de la red.</span></p> : <p>Para responder desde Plannio, la red debe aprobar el permiso de mensajes.</p>}
+          {t.demo ? <p><DemoFlag>DEMO</DemoFlag><span>Tu respuesta queda guardada aquí, pero no se envía a {net}.</span></p> : t.reply_blocker ? <p><Icon name="alert" size={16} /><span>{t.reply_blocker}</span></p> : <p>Tu respuesta se publica en {net} con el nombre de {t.account_name}.</p>}
           {error && <p className="ferr" role="alert">{error}</p>}
-          <div><label className="sr-only" htmlFor="ib-tx">Tu respuesta</label><textarea id="ib-tx" rows={2} maxLength={2000} disabled={!t.demo} placeholder={`Responde como ${t.account_name}`} value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={sending || !t.demo || !text.trim()}><Icon name="send" size={16} />Responder</button></div>
+          <div><label className="sr-only" htmlFor="ib-tx">Tu respuesta</label><textarea id="ib-tx" rows={2} maxLength={2000} disabled={!!t.reply_blocker} placeholder={`Responde como ${t.account_name}`} value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={sending || !!t.reply_blocker || !text.trim()}><Icon name="send" size={16} />{sending ? "Enviando…" : "Responder"}</button></div>
         </form>
       )}
     </>

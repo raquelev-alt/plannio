@@ -237,13 +237,19 @@ test("PUB-01, PUB-02 y PUB-03 crear con diseño, texto y hora por red, ver la vi
   await expect(page.getByLabel("Texto para Instagram")).toHaveValue("Solo para Instagram ☕");
 });
 
-test("PUB-02 la IA adapta el texto a cada red en modo DEMO, se puede deshacer, y el límite de una red impide programar", async ({ page }) => {
+test("PUB-02 sin clave de IA se explica qué falta y no se cambia el texto; al llegar textos se pueden deshacer; y el límite de una red impide programar", async ({ page }) => {
   await open(page, "analista", "/app/publicar");
   await page.getByLabel("Marca", { exact: true }).selectOption({ label: "Café Tunki" });
   await expect(page.getByRole("group", { name: "Publicar en" }).getByRole("button", { name: "Instagram" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Texto de la publicación").fill("Nuevo café de origen en nuestros locales.");
-  await page.getByRole("button", { name: "Adaptar con IA a cada red" }).click();
-  await expect(page.getByText(/^DEMO: textos de prueba/)).toBeVisible();
+  const adapt = page.getByRole("button", { name: "Adaptar con IA a cada red" }), byAi = page.getByLabel("Contenido generado con IA (se etiqueta)");
+  await adapt.click();
+  await expect(page.getByText(/clave/).first()).toBeVisible();
+  await expect(byAi).not.toBeChecked();
+  // Solo se prueba la pantalla: la respuesta se intercepta aquí, no verifica al proveedor de IA.
+  await page.route("**/api/content/adapt", (r) => r.fulfill({ json: { texts: { instagram: "Texto adaptado" }, demo: false } }));
+  await adapt.click();
+  await expect(page.getByText(/^Textos adaptados/)).toBeVisible();
   await expect(page.getByLabel("Contenido generado con IA (se etiqueta)")).toBeChecked();
   await page.getByRole("button", { name: "Deshacer" }).click();
   await expect(page.getByLabel("Contenido generado con IA (se etiqueta)")).not.toBeChecked();
@@ -295,7 +301,7 @@ test("PUB-04 lo que cambia otra persona aparece solo, sin recargar la página", 
   await expect(card(page, title)).toBeVisible({ timeout: 40_000 });
 });
 
-test("PUB-01, PUB-02 y PUB-05 contador en rojo, corte de Instagram en 125 y resultados de lo publicado rotulados DEMO", async ({ page }) => {
+test("PUB-01, PUB-02 y PUB-05 contador en rojo, corte de Instagram en 125 y resultados de lo publicado rotulados como ejemplo", async ({ page }) => {
   await open(page, "administrador", "/app/publicar");
   await page.getByLabel("Marca", { exact: true }).selectOption({ label: "Café Tunki" });
   await step(page, "Adaptar por red");
@@ -309,5 +315,5 @@ test("PUB-01, PUB-02 y PUB-05 contador en rojo, corte de Instagram en 125 y resu
   const results = page.getByRole("dialog").locator(".dw-sec").filter({ hasText: "Resultados" });
   for (const k of ["Alcance", "Interacciones", "Clics", "Guardados"]) await expect(results).toContainText(k);
   await expect(results).toContainText("Sin dato");                // la red no entrega clics: nunca se muestra un cero
-  await expect(results).toContainText("DEMO");
+  await expect(results).toContainText("Cuentas de ejemplo");
 });

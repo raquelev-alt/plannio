@@ -32,7 +32,7 @@ export default function Marca({ params }: { params: Promise<{ id: string }> }) {
               <div className="grow"><h1>{d.brand.name}</h1><p>{d.brand.sector ?? "Marca"}</p></div>
               <div className="toggles"><Period value={days} onChange={setDays} /><Link className="btn" href={"/app/conexiones?marca=" + id}><Icon name="plug" size={16} />Conexiones</Link>{can("content.create") && <Link className="btn" href={"/app/publicar?marca=" + id}><Icon name="edit" size={16} />Publicar</Link>}</div>
             </div>
-            {d.demo_data && <p className="notice warn"><DemoFlag>DEMO</DemoFlag><span>Estas métricas vienen del conector de prueba; no son datos reales de las redes.</span></p>}
+            {d.demo_data && <p className="notice"><DemoFlag>Cuentas de ejemplo</DemoFlag><span>Estas métricas incluyen cuentas de ejemplo. Se reemplazan por datos reales al conectar las redes de la marca.</span></p>}
             <div className="kpis">{METRICS.map(([k, t, ic]) => <Kpi key={k} label={t} icon={ic} value={d.totals[k]} change={d.totals[k + "_change"] ?? null} days={d.days} spark={pair(d.series, k, d.days).map((p) => p.now)} pressed={metric === k} onPick={() => setMetric(k)} />)}</div>
             <div className="grid cols-3">
               <Panel span title={`${name} por día`}><Trend rows={d.series} code={metric} days={d.days} label={name} height={300} /></Panel>

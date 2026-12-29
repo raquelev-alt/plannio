@@ -31,7 +31,7 @@ export default function PortalResumen() {
             {can("content.approve") && (
               <Link className={"call" + (n ? "" : " ok")} href="/portal/aprobar"><span><Icon name={n ? "clock" : "check"} size={24} /></span><div><b>{n === 0 ? "No tienes nada pendiente" : n === 1 ? "1 publicación espera tu aprobación" : `${n} publicaciones esperan tu aprobación`}</b><small>{n ? "Revísalas para que salgan en su fecha." : "Te avisaremos cuando haya algo por revisar."}</small></div>{n > 0 && <em className="btn primary">Revisar ahora</em>}</Link>
             )}
-            {d.demo_data && <p className="notice warn"><DemoFlag>DEMO</DemoFlag><span>Estas cifras vienen del conector de prueba; no son datos reales de las redes.</span></p>}
+            {d.demo_data && <p className="notice"><DemoFlag>Cuentas de ejemplo</DemoFlag><span>Estas cifras incluyen cuentas de ejemplo. Se reemplazan por datos reales al conectar las redes de la marca.</span></p>}
             <div className="kpis">{METRICS.map(([k, t, ic]) => <Kpi key={k} label={t} icon={ic} value={d.totals[k]} change={d.totals[k + "_change"] ?? null} days={d.days} spark={pair(d.series, k, d.days).map((p) => p.now)} pressed={metric === k} onPick={() => setMetric(k)} />)}</div>
             <div className="grid cols-3">
               <Panel span title={`${name} por día`} action={<Link href="/portal/reportes">Ver reporte completo</Link>}><Trend rows={d.series} code={metric} days={d.days} label={name} height={300} /></Panel>

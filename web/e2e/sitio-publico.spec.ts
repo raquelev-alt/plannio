@@ -106,7 +106,7 @@ test.describe("Sitio público plannio.pe", () => {
     await expect(page.getByText(new RegExp(`${new Date().getFullYear()}-\\d{6}`))).toBeVisible();
   });
 
-  test("WEB-12 la compra en 3 pasos marca el pago como DEMO y no pide datos de tarjeta", async ({ page }) => {
+  test("WEB-12 contratar deja claro que hoy no se cobra y no pide datos de tarjeta", async ({ page }) => {
     await page.goto("/comprar?plan=pro");
     await page.getByRole("button", { name: "Solo necesarias" }).click();
     await expect(page.getByRole("button", { name: /^Pro/ })).toHaveAttribute("aria-pressed", "true");
@@ -116,8 +116,8 @@ test.describe("Sitio público plannio.pe", () => {
     await page.getByLabel("Tu nombre y apellido").fill("Persona E2E");
     await page.getByLabel("Correo de trabajo").fill(`compra-${Date.now()}@agencia.test`);
     await page.getByRole("button", { name: "Continuar" }).click();
-    await expect(page.getByText("DEMO · pago simulado")).toBeVisible();
-    await expect(page.getByText("No se te cobrará nada")).toBeVisible();
+    await expect(page.getByText("Hoy no se cobra nada").first()).toBeVisible();
+    await expect(page.getByText(/simulado/i)).toHaveCount(0);
     await expect(page.locator('input[autocomplete^="cc-"], input[name*="card" i], input[name*="tarjeta" i]')).toHaveCount(0);
     await expectAccessible(page);
   });
